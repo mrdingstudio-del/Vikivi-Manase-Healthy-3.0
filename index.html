@@ -66,7 +66,7 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(91, 75, 138, 0.25); border-radius: 999px; }
 
-    /* 细腻的新中式纹理感卡片过渡 */
+    /* 细腻的新中式纹理感卡片阴影 */
     .soft-card {
       box-shadow: 0 2px 14px rgba(53, 41, 87, 0.04);
     }
@@ -182,7 +182,7 @@
         </label>
       </div>
 
-      <!-- 出生城市（50+ 中国主要城市）+ 自定义经度 -->
+      <!-- 出生城市（54 个中国主要城市）+ 自定义经度 -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
         <div class="sm:col-span-7">
           <label for="inputCity" class="block text-xs text-stone-500 dark:text-stone-400 mb-1">出生城市（中国真太阳时校正）<span class="text-rose-500">*</span></label>
@@ -1868,7 +1868,8 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender) {
 
 /* ============================================================================
  * 七、模块 B 引擎：三步大运（当下 + 未来两个大运）120 季度健康风险曲线
- *     科学标定 1.0–10.0 分段，拉出清晰峰谷与深度定制化十年峰值解析
+ *     含四大全盘通用升级：大运流年暗穿与跨柱三刑四库联立、喜用神犯旺激怒独立优先、
+ *     湿土焖火/燥土阻水对称分流与锚点校准、6 类精细化动态症状分流
  * ============================================================================ */
 
 function computeThreeDecadeHealth(bazi) {
@@ -1947,7 +1948,7 @@ function computeThreeDecadeHealth(bazi) {
     }
   };
 
-  // 精细化动态症状分流模板（避免机械套用单一“急性上火/发烧”模板）
+  // 升级 4：6 类精细化动态症状分流模板（精准区分湿土焖火、水火犯旺、土金落地等）
   const dynamicSomaticModes = {
     'wet_earth_fire_stagnation': {
       sysName: '脾胃运化与气机郁滞（火郁土滞）',
@@ -2028,7 +2029,7 @@ function computeThreeDecadeHealth(bazi) {
     // 若大运加剧原局燥热或寒湿
     if (bazi.isSummer && (dy.zhiWx === '火' || dy.zhi === '未' || dy.zhi === '戌')) dyMod += 0.30;
     if (bazi.isWinter && dy.zhiWx === '水') dyMod += 0.25;
-    // 湿土大运对炎夏火燥局具备吸热缓冲效应（减少急亢虚高，转入慢性运化）
+    // 升级 3：湿土大运对炎夏火燥局具备吸热缓冲效应（减少急亢虚高，转入慢性运化）
     if (bazi.isSummer && (dy.zhi === '丑' || dy.zhi === '辰') && bazi.avoidElements.includes('火')) {
       dyMod -= 0.12;
     }
@@ -2066,7 +2067,7 @@ function computeThreeDecadeHealth(bazi) {
         yearEvents.push('岁运同气叠加（气场集中度高、起伏放大）');
       }
 
-      // 流年与大运作用（补全大运与流年相穿）
+      // 升级 1：流年与大运作用（补全大运与流年暗穿 isChuanHai）
       const dyYrChong = getChongKey(yz, dy.zhiIdx);
       if (isStemChong(yg, dy.ganIdx) && dyYrChong) {
         yearMod += 1.15;
@@ -2123,7 +2124,7 @@ function computeThreeDecadeHealth(bazi) {
       });
       yearMod += Math.min(natalHitPts, 1.85);
 
-      // 跨柱三刑齐聚 & 四库冲刑共振（原局 + 大运 + 流年联立判定）
+      // 升级 1：跨柱三刑齐聚 & 辰戌丑未四库冲刑共振（原局四支 + 大运支 + 流年支联立判定）
       const activeSet = new Set([...natalBranches, dy.zhiIdx, yz]);
       const fullTriadRules = [
         { branches: [1, 7, 10], name: '丑未戌三刑', tag: '丑未戌刑' },
@@ -2152,7 +2153,7 @@ function computeThreeDecadeHealth(bazi) {
         }
       });
 
-      // 跨柱新成三合忌神局
+      // 升级 1：跨柱新成忌神三合局
       detectTriads(Array.from(activeSet)).forEach(t => {
         if (bazi.avoidElements.includes(t.wx) && !natalDyTriads.includes(t.name)) {
           yearMod += 0.45;
@@ -2173,7 +2174,7 @@ function computeThreeDecadeHealth(bazi) {
       if (bazi.primaryUseful.includes(yrZhiWx) && !yrAcuteFlag) yearMod -= 0.58;
       if (bazi.primaryUseful.includes(yrGanWx) && !yrAcuteFlag) yearMod -= 0.26;
 
-      // 双向识别：湿土焖火（火郁土滞）与燥土阻水
+      // 升级 3：对称识别湿土焖火（火郁土滞）与燥土阻水
       const isWetEarthDampenFire =
         (dy.zhi === '丑' || dy.zhi === '辰' || dy.gan === '己') &&
         (yrGanWx === '火' || yrZhiWx === '火') &&
@@ -2183,7 +2184,7 @@ function computeThreeDecadeHealth(bazi) {
         (yrGanWx === '水' || yrZhiWx === '水') &&
         (bazi.avoidElements.includes('水') || bazi.isWinter);
 
-      // 特定寒燥加剧（若受湿土/燥土缓冲，则转为内郁慢耗，不按纯急火虚高叠加）
+      // 特定寒燥加剧（受湿土/燥土缓冲时转为内郁慢耗，不按纯急火虚高叠加）
       if (bazi.isSummer && (yrGanWx === '火' || yrZhiWx === '火') && bazi.wxPct['水'] <= 20) {
         yearMod += isWetEarthDampenFire ? 0.20 : 0.45;
         yearEvents.push(isWetEarthDampenFire ? '湿土焖火（转为火郁土滞、脾胃运化偏缓）' : '炎燥叠加（防内热消耗）');
@@ -2195,7 +2196,7 @@ function computeThreeDecadeHealth(bazi) {
       if ((yrGanWx === '金' || yrZhiWx === '金') && bazi.wxPct['木'] >= 24) yrMetalConflict = true;
       if ((yrGanWx === '木' || yrZhiWx === '木') && bazi.wxPct['金'] >= 24) yrMetalConflict = true;
 
-      // 动态识别本年是否存在极旺忌神五行（供季度“喜用神犯旺激怒”动态判定）
+      // 升级 2：动态识别本年是否存在极旺忌神五行（供季度“喜用神犯旺激怒”独立优先判定）
       let yrSuperStrongWx = null;
       if (yrGanWx === yrZhiWx && bazi.avoidElements.includes(yrGanWx)) {
         yrSuperStrongWx = yrGanWx;
@@ -2228,7 +2229,7 @@ function computeThreeDecadeHealth(bazi) {
         const qClash = qClashYear || qClashNatal;
         const qDoubleClash = qClashYear && qClashNatal;
 
-        // 独立优先判定：喜用神“犯旺激怒”（单薄季支反向冲克本年极旺忌神五行，独立于 !qClash）
+        // 升级 2：独立最高优先级判定“喜用神犯旺激怒”（彻底移出 !qClash 死分支）
         const qAttackTarget = WX_ORDER[(WX_IDX[qm.wx] + 2) % 5];
         const qProvokesDominant = Boolean(
           yrSuperStrongWx &&
@@ -2268,7 +2269,7 @@ function computeThreeDecadeHealth(bazi) {
           focusWx = qm.wx;
         }
 
-        // 湿土焖火 / 燥土阻水 季度分流（避免在湿土大运里将 Q1-Q2 误判为纯急性高烧峰）
+        // 升级 3：湿土焖火 / 燥土阻水 季度分流（避免湿土大运 Q1–Q2 误报急性高烧峰）
         if (isWetEarthDampenFire) {
           if (qm.q === 2) {
             qMod -= 0.45;
@@ -2303,7 +2304,7 @@ function computeThreeDecadeHealth(bazi) {
           }
         }
 
-        // 丑未戌三刑 / 四库冲刑在秋季金旺(Q3)与初冬(Q4)土金交战集中落地
+        // 升级 3：丑未戌三刑 / 四库冲刑在秋季金旺(Q3)与初冬(Q4)土金交战集中落地
         if (yrEarthMetalPunish && (qm.q === 3 || qm.q === 4)) {
           qMod += (qm.q === 3 ? 0.62 : 0.42);
           qMetalActive = true;
@@ -2614,7 +2615,7 @@ function renderModuleA(res) {
     </div>
   `;
 
-  // 2. 五行能量分布（绝不出现任何禁词）
+  // 2. 五行能量分布
   document.getElementById('balanceStateBadge').textContent = `整体状态：${bazi.strengthTier}`;
   document.getElementById('wuxingBars').innerHTML = WX_ORDER.map(w => {
     const pct = bazi.wxPct[w];

@@ -1,0 +1,2929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vikivi Manase 四柱排盘与深度身体分析</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 天文历法核心 lunar-javascript@1.6.12 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.min.js"></script>
+  <!-- 高清长图导出 html2canvas@1.4.1 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- Google Fonts: Noto Serif SC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F4EE',
+            card: '#FAF8F4',
+            ink: '#2C272E',
+            muted: '#6E6670',
+            line: '#E6DFD3',
+            plum: {
+              DEFAULT: '#4A3556',
+              light: '#684D78',
+              soft: '#F2EDF5',
+              dark: '#352440'
+            },
+            tealink: {
+              DEFAULT: '#2F4F5F',
+              mid: '#3B5B63',
+              soft: '#EBF1F3'
+            },
+            cinnabar: '#A64B3C',
+            amberink: '#A97136',
+            jade: '#3B6E5C'
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'Georgia', 'serif'],
+            sans: ['"Inter"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 新中式极简宣纸底纹与精致微交互 */
+    body {
+      background-color: #F7F4EE;
+      background-image:
+        radial-gradient(rgba(74, 53, 86, 0.03) 1px, transparent 1px),
+        radial-gradient(rgba(47, 79, 95, 0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: #2C272E;
+      -webkit-font-smoothing: antialiased;
+    }
+    .cn-card {
+      background: #FAF8F4;
+      border: 1px solid #E6DFD3;
+      box-shadow: 0 6px 24px -12px rgba(44, 39, 46, 0.08);
+    }
+    .cn-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #DDD3C2 20%, #DDD3C2 80%, transparent);
+    }
+    .svg-node {
+      cursor: pointer;
+      transition: r 0.16s ease, stroke-width 0.16s ease;
+    }
+    .svg-node:hover {
+      filter: drop-shadow(0 0 4px rgba(74, 53, 86, 0.45));
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F2ECE1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #C8BDA9;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #9E9280;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-md border-b border-line">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-plum text-[#FAF8F4] flex items-center justify-center font-serif text-base font-semibold tracking-wider shadow-sm select-none">
+          四柱
+        </div>
+        <div>
+          <h1 class="font-serif text-base sm:text-lg font-semibold text-plum tracking-wide leading-tight">
+            Vikivi Manase
+          </h1>
+          <p class="text-[11px] sm:text-xs text-muted tracking-widest">四柱排盘与深度身体分析</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="topResetBtn" type="button" class="px-3 py-1.5 rounded-lg border border-line bg-card hover:bg-[#EFEAE0] text-xs sm:text-sm text-muted hover:text-ink transition flex items-center gap-1.5">
+          <span>清空重置</span>
+        </button>
+        <button id="topCopyBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-tealink/30 bg-tealink-soft hover:bg-tealink hover:text-white text-xs sm:text-sm text-tealink transition flex items-center gap-1.5">
+          <span>复制简报</span>
+        </button>
+        <button id="topSaveBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-plum hover:bg-plum-dark text-xs sm:text-sm text-white transition shadow-sm flex items-center gap-1.5">
+          <span>保存长图</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体容器 -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- CDN 异常提示条 -->
+    <div id="cdnErrorBanner" class="hidden rounded-2xl border border-cinnabar/40 bg-[#FDF3F2] px-4 py-3 text-sm text-cinnabar">
+      检测到历法组件加载异常，请检查网络连接后刷新页面重试。
+    </div>
+
+    <!-- 生辰录入卡片（零默认预设） -->
+    <section class="cn-card rounded-2xl p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-line">
+        <div>
+          <span class="inline-block text-[11px] font-medium tracking-[0.2em] text-tealink uppercase mb-1">TRADITIONAL CALENDAR &amp; RHYTHM</span>
+          <h2 class="font-serif text-xl sm:text-2xl font-semibold text-ink">录入公历生辰信息</h2>
+        </div>
+        <p class="text-xs text-muted">定气法节气推演 · 自动换算真太阳时</p>
+      </div>
+
+      <form id="baziForm" class="mt-5 space-y-5" novalidate>
+        <!-- 第一行：公历年月日与时分 -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
+          <div>
+            <label for="birthYear" class="block text-xs font-medium text-muted mb-1.5">出生年份（公历）</label>
+            <input id="birthYear" type="number" min="1900" max="2099" placeholder="例如 1992" autocomplete="off"
+              class="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#B3AAA0] focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition" />
+          </div>
+          <div>
+            <label for="birthMonth" class="block text-xs font-medium text-muted mb-1.5">出生月份</label>
+            <select id="birthMonth"
+              class="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition">
+              <option value="">请选择</option>
+            </select>
+          </div>
+          <div>
+            <label for="birthDay" class="block text-xs font-medium text-muted mb-1.5">出生日期</label>
+            <select id="birthDay"
+              class="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition">
+              <option value="">请选择</option>
+            </select>
+          </div>
+          <div>
+            <label for="birthHour" class="block text-xs font-medium text-muted mb-1.5">出生小时（0–23）</label>
+            <select id="birthHour"
+              class="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition">
+              <option value="">请选择</option>
+            </select>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="birthMinute" class="block text-xs font-medium text-muted mb-1.5">出生分钟（0–59）</label>
+            <select id="birthMinute"
+              class="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition">
+              <option value="">请选择</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 第二行：性别与出生地点/经度 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <!-- 性别 -->
+          <div class="md:col-span-4">
+            <span class="block text-xs font-medium text-muted mb-1.5">性别（用于推算大运顺逆）</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="gender" value="1" class="peer sr-only" />
+                <div class="rounded-xl border border-line bg-white py-2.5 text-center text-sm text-muted peer-checked:border-plum peer-checked:bg-plum-soft peer-checked:text-plum peer-checked:font-medium transition">
+                  乾造 · 男
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="gender" value="0" class="peer sr-only" />
+                <div class="rounded-xl border border-line bg-white py-2.5 text-center text-sm text-muted peer-checked:border-plum peer-checked:bg-plum-soft peer-checked:text-plum peer-checked:font-medium transition">
+                  坤造 · 女
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 出生地点与手动经度切换 -->
+          <div class="md:col-span-8">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="citySearch" class="text-xs font-medium text-muted">出生城市（用于真太阳时经度校准）</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-xs text-tealink">
+                <input id="manualLonToggle" type="checkbox" class="rounded border-line text-plum focus:ring-plum" />
+                <span>手动输入经度（偏远乡镇兜底）</span>
+              </label>
+            </div>
+
+            <!-- 城市模糊搜索框 -->
+            <div id="citySelectWrap" class="relative">
+              <input id="citySearch" type="text" autocomplete="off" placeholder="输入城市或省份关键词搜索，如：广州、成都、喀什、杭州、台北..."
+                class="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#B3AAA0] focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition" />
+              <input id="selectedCityLon" type="hidden" value="" />
+              <input id="selectedCityName" type="hidden" value="" />
+              <div id="cityDropdown" class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto custom-scroll rounded-xl border border-line bg-white shadow-lg z-20 divide-y divide-[#F3EFE7]"></div>
+            </div>
+
+            <!-- 手动经度输入 -->
+            <div id="manualLonWrap" class="hidden flex flex-col sm:flex-row gap-2.5">
+              <div class="flex-1">
+                <input id="manualLonInput" type="number" step="0.01" min="73" max="136" placeholder="请输入东经度数，例如 104.06（范围 73.00–136.00）"
+                  class="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#B3AAA0] focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/10 transition" />
+              </div>
+              <div class="text-xs text-muted flex items-center px-1">东经 E（北京基准 120.00°）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1986–1991 历史夏令时自动检测提醒条 -->
+        <div id="dstNoticeBox" class="hidden rounded-xl border border-amberink/40 bg-[#FDF8EF] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-[#7A5124] leading-relaxed">
+            <span class="font-semibold">历史夏令时提醒：</span>
+            <span id="dstNoticeText">您输入的出生日期落入中国 1986–1991 年夏令时实行区间，当时钟表拨快了 1 小时。</span>
+          </div>
+          <label class="inline-flex items-center gap-2 shrink-0 cursor-pointer select-none bg-white border border-amberink/30 rounded-lg px-3 py-1.5 text-xs font-medium text-[#7A5124]">
+            <input id="dstAdjustCheck" type="checkbox" checked class="rounded border-amberink text-plum focus:ring-plum" />
+            <span>自动扣除 1 小时夏令时</span>
+          </label>
+        </div>
+
+        <!-- 表单错误提示 -->
+        <div id="formError" class="hidden rounded-xl border border-cinnabar/35 bg-[#FDF3F2] px-4 py-2.5 text-xs sm:text-sm text-cinnabar"></div>
+
+        <!-- 操作按钮 -->
+        <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-muted">所有排盘与计算均在本地浏览器完成，不上传任何个人生辰信息。</p>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button id="formResetBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-line bg-white hover:bg-[#F1ECE2] text-sm text-muted hover:text-ink transition">
+              清空重置
+            </button>
+            <button id="submitBtn" type="submit" class="flex-1 sm:flex-none px-7 py-2.5 rounded-xl bg-plum hover:bg-plum-dark text-sm font-medium text-white shadow-sm transition tracking-wide">
+              开始排盘分析
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 排盘与分析结果区域（默认隐藏，用于展示及长图导出） -->
+    <div id="resultSection" class="hidden space-y-6">
+      <div id="captureArea" class="space-y-6 bg-paper rounded-2xl p-1 sm:p-2">
+
+        <!-- 导图专属抬头印记 -->
+        <div class="cn-card rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-l-plum">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-serif text-lg sm:text-xl font-semibold text-plum">Vikivi Manase · 个人四柱与节律简报</h2>
+              <span id="metaGenderBadge" class="px-2 py-0.5 rounded-md text-xs font-medium bg-plum-soft text-plum"></span>
+            </div>
+            <p id="metaBirthLine" class="text-xs sm:text-sm text-muted mt-1 leading-relaxed"></p>
+          </div>
+          <div class="text-left sm:text-right text-xs text-muted space-y-0.5 shrink-0">
+            <div id="metaSolarTrueLine" class="font-medium text-tealink"></div>
+            <div id="metaStartYunLine"></div>
+          </div>
+        </div>
+
+        <!-- ==================== 模块一：简要八字分析 ==================== -->
+        <section class="space-y-5">
+          <div class="flex items-center gap-3 px-1">
+            <span class="w-1.5 h-6 rounded-full bg-plum"></span>
+            <h3 class="font-serif text-xl font-semibold text-ink tracking-wide">模块一 · 简要八字分析</h3>
+          </div>
+
+          <!-- 1. 四柱盘面卡片 -->
+          <div class="cn-card rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-serif text-base sm:text-lg font-semibold text-plum">四柱命盘</h4>
+              <span id="metaLunarText" class="text-xs text-muted"></span>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full min-w-[520px] text-center border-collapse">
+                <thead>
+                  <tr class="border-b border-line text-xs text-muted">
+                    <th class="py-2 px-2 font-medium w-20 text-left">项目</th>
+                    <th class="py-2 px-2 font-medium">年柱</th>
+                    <th class="py-2 px-2 font-medium">月柱</th>
+                    <th class="py-2 px-2 font-medium text-plum">日柱（元神）</th>
+                    <th class="py-2 px-2 font-medium">时柱</th>
+                  </tr>
+                </thead>
+                <tbody id="pillarsTableBody" class="divide-y divide-[#EFE9DE] text-sm"></tbody>
+              </table>
+            </div>
+
+            <!-- 辅助三宫 + 精简经典神煞 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2">
+              <div class="md:col-span-5 rounded-xl bg-white border border-line p-4">
+                <div class="text-xs font-medium text-tealink mb-2.5 tracking-wider">辅助三宫</div>
+                <div id="threePalacesWrap" class="grid grid-cols-3 gap-2 text-center"></div>
+              </div>
+              <div class="md:col-span-7 rounded-xl bg-white border border-line p-4">
+                <div class="text-xs font-medium text-tealink mb-2.5 tracking-wider">精简经典神煞</div>
+                <div id="shenShaWrap" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 命盘综合评述与性格画像 -->
+          <div class="cn-card rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-serif text-base sm:text-lg font-semibold text-plum">命盘综合评述与性格画像</h4>
+              <span id="dayPillarTitleBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-tealink-soft text-tealink"></span>
+            </div>
+
+            <div class="rounded-xl bg-white border border-line p-4 sm:p-5 space-y-3">
+              <p id="personaOverview" class="text-sm sm:text-[15px] text-ink leading-7"></p>
+              <div id="personaTags" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+                <div class="text-xs font-semibold text-tealink tracking-wider">行事风格</div>
+                <p id="personaStyle" class="text-sm text-ink/90 leading-relaxed"></p>
+              </div>
+              <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+                <div class="text-xs font-semibold text-jade tracking-wider">天生优势</div>
+                <p id="personaStrength" class="text-sm text-ink/90 leading-relaxed"></p>
+              </div>
+              <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+                <div class="text-xs font-semibold text-plum tracking-wider">相处提醒</div>
+                <p id="personaRemind" class="text-sm text-ink/90 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 五行能量分布与四维平衡诊断（四格完整卡片结构） -->
+          <div class="cn-card rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-serif text-base sm:text-lg font-semibold text-plum">五行能量分布</h4>
+              <span id="strengthLevelBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-plum-soft text-plum"></span>
+            </div>
+
+            <!-- 五行能量进度条 -->
+            <div id="wxBarsWrap" class="space-y-3 bg-white border border-line rounded-xl p-4 sm:p-5"></div>
+
+            <!-- 四格多维喜用与平衡诊断卡片 -->
+            <div class="space-y-3 pt-1">
+              <h5 class="font-serif text-sm sm:text-base font-semibold text-plum">多维喜用与平衡诊断</h5>
+              <div id="fourDimPanel" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- 4. 原局体质优劣分析（三张卡片） -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <h4 class="font-serif text-base sm:text-lg font-semibold text-plum">原局体质优劣分析</h4>
+              <span id="constitutionClimateBadge" class="text-xs text-muted"></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="cn-card rounded-2xl p-5 border-t-4 border-t-jade space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h5 class="font-serif text-base font-semibold text-jade">先天体质优势</h5>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-[#EAF3EF] text-jade">底盘优势</span>
+                </div>
+                <div id="bodyAdvantageContent" class="text-sm text-ink/90 leading-relaxed space-y-2"></div>
+              </div>
+
+              <div class="cn-card rounded-2xl p-5 border-t-4 border-t-cinnabar space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h5 class="font-serif text-base font-semibold text-cinnabar">易耗敏感系统</h5>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-[#FBEFED] text-cinnabar">重点关注</span>
+                </div>
+                <div id="bodySensitiveContent" class="text-sm text-ink/90 leading-relaxed space-y-2"></div>
+              </div>
+
+              <div class="cn-card rounded-2xl p-5 border-t-4 border-t-tealink space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h5 class="font-serif text-base font-semibold text-tealink">长期起居调养总纲</h5>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-tealink-soft text-tealink">日常养护</span>
+                </div>
+                <div id="bodyRegimenContent" class="text-sm text-ink/90 leading-relaxed space-y-2"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="cn-divider my-2"></div>
+
+        <!-- ==================== 模块二：三步大运身体稳态曲线 ==================== -->
+        <section class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+            <div class="flex items-center gap-3">
+              <span class="w-1.5 h-6 rounded-full bg-tealink"></span>
+              <div>
+                <h3 class="font-serif text-xl font-semibold text-ink tracking-wide">模块二 · 三步大运身体稳态曲线</h3>
+                <p id="dayunRangeHint" class="text-xs text-muted mt-0.5"></p>
+              </div>
+            </div>
+            <!-- 状态图例 -->
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted bg-card border border-line rounded-xl px-3 py-1.5">
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-jade inline-block"></i>平稳常态 (3.0–4.8)</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-tealink inline-block"></i>慢性消耗 (5.0–6.6)</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amberink inline-block"></i>高敏波动 (6.8–8.2)</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-cinnabar inline-block"></i>十年峰值留意 (8.3–9.3)</span>
+            </div>
+          </div>
+
+          <!-- 三个独立大运模块容器 -->
+          <div id="threeDayunContainer" class="space-y-6"></div>
+        </section>
+
+        <!-- 理性说明与伦理边界声明 -->
+        <div class="rounded-2xl border border-line bg-white/80 px-5 py-4 text-xs text-muted leading-6">
+          <span class="font-semibold text-ink">理性养护声明：</span>
+          合理的现代生活习惯、均衡饮食、规律作息与常规科学检查是身心安稳的根本，传统四柱干支推演仅作为认识自身节律与安排日常养护节奏的文化参考，不替代任何专业意见。如出现明确身体不适，请及时前往正规机构咨询专业人士。
+        </div>
+      </div>
+
+      <!-- 底部快捷实用操作栏 -->
+      <div class="cn-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-muted">可一键导出纯文本简报用于备份，或保存完整长图分享留存。</div>
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <button id="bottomResetBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl border border-line bg-white hover:bg-[#F0EBE1] text-xs sm:text-sm text-muted hover:text-ink transition">
+            清空重置
+          </button>
+          <button id="bottomCopyBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl border border-tealink/30 bg-tealink-soft hover:bg-tealink hover:text-white text-xs sm:text-sm text-tealink font-medium transition">
+            复制纯文本简报
+          </button>
+          <button id="bottomSaveBtn" type="button" class="flex-1 sm:flex-none px-5 py-2 rounded-xl bg-plum hover:bg-plum-dark text-xs sm:text-sm text-white font-medium shadow-sm transition">
+            保存结果长图
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-line py-5 text-center text-xs text-muted">
+    Vikivi Manase 四柱排盘与深度身体分析 · 传统文化节律养护参考工具
+  </footer>
+
+  <!-- 全局轻提示 Toast（严禁使用 alert / confirm） -->
+  <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toastInner" class="rounded-xl bg-ink text-white px-5 py-2.5 text-xs sm:text-sm shadow-xl tracking-wide"></div>
+  </div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+   * 一、60 个中国主要城市精准经度坐标库（紧凑数组：[城市, 省份/地区, 东经]）
+   * ========================================================================= */
+  const CITIES_60 = [
+    ['北京', '北京市', 116.40], ['上海', '上海市', 121.47], ['广州', '广东省', 113.26], ['深圳', '广东省', 114.06],
+    ['天津', '天津市', 117.20], ['重庆', '重庆市', 106.55], ['成都', '四川省', 104.07], ['杭州', '浙江省', 120.15],
+    ['武汉', '湖北省', 114.31], ['南京', '江苏省', 118.80], ['西安', '陕西省', 108.94], ['苏州', '江苏省', 120.59],
+    ['郑州', '河南省', 113.62], ['长沙', '湖南省', 112.94], ['东莞', '广东省', 113.75], ['沈阳', '辽宁省', 123.43],
+    ['青岛', '山东省', 120.38], ['合肥', '安徽省', 117.23], ['佛山', '广东省', 113.12], ['宁波', '浙江省', 121.55],
+    ['昆明', '云南省', 102.83], ['大连', '辽宁省', 121.61], ['福州', '福建省', 119.30], ['厦门', '福建省', 118.09],
+    ['哈尔滨', '黑龙江省', 126.53], ['济南', '山东省', 117.12], ['温州', '浙江省', 120.70], ['南宁', '广西', 108.37],
+    ['长春', '吉林省', 125.32], ['泉州', '福建省', 118.68], ['石家庄', '河北省', 114.51], ['贵阳', '贵州省', 106.63],
+    ['南昌', '江西省', 115.86], ['金华', '浙江省', 119.65], ['常州', '江苏省', 119.97], ['南通', '江苏省', 120.89],
+    ['嘉兴', '浙江省', 120.76], ['太原', '山西省', 112.55], ['徐州', '江苏省', 117.28], ['惠州', '广东省', 114.42],
+    ['珠海', '广东省', 113.58], ['中山', '广东省', 113.39], ['台州', '浙江省', 121.42], ['烟台', '山东省', 121.45],
+    ['兰州', '甘肃省', 103.83], ['绍兴', '浙江省', 120.58], ['海口', '海南省', 110.20], ['扬州', '江苏省', 119.41],
+    ['汕头', '广东省', 116.68], ['呼和浩特', '内蒙古', 111.75], ['乌鲁木齐', '新疆', 87.62], ['银川', '宁夏', 106.23],
+    ['西宁', '青海省', 101.78], ['拉萨', '西藏', 91.11], ['喀什', '新疆', 75.99], ['三亚', '海南省', 109.51],
+    ['洛阳', '河南省', 112.45], ['无锡', '江苏省', 120.31], ['香港', '香港特别行政区', 114.17], ['台北', '台湾省', 121.56]
+  ];
+
+  /* 1986–1991 中国历史夏令时准确区间（东八区实行起止月日） */
+  const CHINA_DST_RANGES = {
+    1986: { sm: 5, sd: 4, em: 9, ed: 14, label: '1986年5月4日 至 9月14日' },
+    1987: { sm: 4, sd: 12, em: 9, ed: 13, label: '1987年4月12日 至 9月13日' },
+    1988: { sm: 4, sd: 10, em: 9, ed: 11, label: '1988年4月10日 至 9月11日' },
+    1989: { sm: 4, sd: 16, em: 9, ed: 17, label: '1989年4月16日 至 9月17日' },
+    1990: { sm: 4, sd: 15, em: 9, ed: 16, label: '1990年4月15日 至 9月16日' },
+    1991: { sm: 4, sd: 14, em: 9, ed: 15, label: '1991年4月14日 至 9月15日' }
+  };
+
+  /* =========================================================================
+   * 二、基础干支五行常量与精准藏干字典
+   * ========================================================================= */
+  const STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  const BRANCHES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  const WX_LIST = ['木','火','土','金','水'];
+  const WX_COLOR = {
+    '木': { text: '#356B52', bg: '#EAF4EF', bar: '#4B866B' },
+    '火': { text: '#A64B3C', bg: '#FBEEEC', bar: '#C25B4A' },
+    '土': { text: '#9A6D32', bg: '#F8F1E4', bar: '#B98847' },
+    '金': { text: '#5D5668', bg: '#F1EFF4', bar: '#7C7489' },
+    '水': { text: '#2F4F5F', bg: '#EBF2F5', bar: '#3D6A80' }
+  };
+
+  const STEM_WX = { '甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水' };
+  const STEM_YY = { '甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0 };
+  const BRANCH_WX = { '子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火','午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水' };
+
+  /* 严格校准的地支藏干顺序与配比（主气 / 中气 / 余气） */
+  const BRANCH_HIDDEN = {
+    '子': [['癸', 1.0]],
+    '丑': [['己', 0.62], ['癸', 0.24], ['辛', 0.14]],
+    '寅': [['甲', 0.62], ['丙', 0.24], ['戊', 0.14]],
+    '卯': [['乙', 1.0]],
+    '辰': [['戊', 0.62], ['乙', 0.24], ['癸', 0.14]],
+    '巳': [['丙', 0.62], ['戊', 0.24], ['庚', 0.14]],
+    '午': [['丁', 0.72], ['己', 0.28]],
+    '未': [['己', 0.62], ['丁', 0.24], ['乙', 0.14]],
+    '申': [['庚', 0.62], ['壬', 0.24], ['戊', 0.14]],
+    '酉': [['辛', 1.0]],
+    '戌': [['戊', 0.62], ['辛', 0.24], ['丁', 0.14]],
+    '亥': [['壬', 0.72], ['甲', 0.28]]
+  };
+
+  /* 五行生克关系 */
+  const WX_GEN   = { '木':'火','火':'土','土':'金','金':'水','水':'木' };
+  const WX_BY    = { '木':'水','火':'木','土':'火','金':'土','水':'金' };
+  const WX_KE    = { '木':'土','火':'金','土':'水','金':'木','水':'火' };
+  const WX_KE_BY = { '木':'金','火':'水','土':'木','金':'火','水':'土' };
+
+  /* 六冲、六害、六合 */
+  const CHONG_MAP = { '子':'午','午':'子','丑':'未','未':'丑','寅':'申','申':'寅','卯':'酉','酉':'卯','辰':'戌','戌':'辰','巳':'亥','亥':'巳' };
+  const HAI_MAP   = { '子':'未','未':'子','丑':'午','午':'丑','寅':'巳','巳':'寅','卯':'辰','辰':'卯','申':'亥','亥':'申','酉':'戌','戌':'酉' };
+  const LIUHE_MAP = { '子':'丑','丑':'子','寅':'亥','亥':'寅','卯':'戌','戌':'卯','辰':'酉','酉':'辰','巳':'申','申':'巳','午':'未','未':'午' };
+
+  /* 十二长生表（阳顺阴逆） */
+  const CHANGSHENG_SEQ = ['长生','沐浴','冠带','临官','帝旺','衰','病','死','墓','绝','胎','养'];
+  const CHANGSHENG_START = {
+    '甲': { zhi: '亥', dir: 1 }, '乙': { zhi: '午', dir: -1 },
+    '丙': { zhi: '寅', dir: 1 }, '丁': { zhi: '酉', dir: -1 },
+    '戊': { zhi: '寅', dir: 1 }, '己': { zhi: '酉', dir: -1 },
+    '庚': { zhi: '巳', dir: 1 }, '辛': { zhi: '子', dir: -1 },
+    '壬': { zhi: '申', dir: 1 }, '癸': { zhi: '卯', dir: -1 }
+  };
+
+  function getChangSheng(dayGan, zhi) {
+    const cfg = CHANGSHENG_START[dayGan];
+    const sIdx = BRANCHES.indexOf(cfg.zhi);
+    const zIdx = BRANCHES.indexOf(zhi);
+    const diff = cfg.dir === 1 ? (zIdx - sIdx + 12) % 12 : (sIdx - zIdx + 12) % 12;
+    return CHANGSHENG_SEQ[diff];
+  }
+
+  function getTenGod(dayGan, targetGan) {
+    const dw = STEM_WX[dayGan], tw = STEM_WX[targetGan];
+    const sameYY = STEM_YY[dayGan] === STEM_YY[targetGan];
+    if (dw === tw) return sameYY ? '比肩' : '劫财';
+    if (WX_GEN[dw] === tw) return sameYY ? '食神' : '伤官';
+    if (WX_KE[dw] === tw) return sameYY ? '偏财' : '正财';
+    if (WX_KE_BY[dw] === tw) return sameYY ? '七杀' : '正官';
+    if (WX_BY[dw] === tw) return sameYY ? '偏印' : '正印';
+    return '';
+  }
+
+  function hasBranchXing(z1, z2) {
+    const pairs = [
+      ['子','卯'],['卯','子'],['寅','巳'],['巳','寅'],['巳','申'],['申','巳'],['寅','申'],['申','寅'],
+      ['丑','戌'],['戌','丑'],['戌','未'],['未','戌'],['丑','未'],['未','丑']
+    ];
+    if (z1 === z2 && ['辰','午','酉','亥'].includes(z1)) return true;
+    return pairs.some(([a, b]) => a === z1 && b === z2);
+  }
+
+  /* =========================================================================
+   * 三、完整 60 组「六十甲子日柱专属画像库」（60 柱齐全，含戊申、己酉）
+   * ========================================================================= */
+  const SIXTY_PILLARS = {
+    '甲子': {
+      base: '外表清雅温和，内心有清晰的主见与向上生长的韧劲，属于润物无声的思考型行动者。',
+      tags: ['清雅敏锐', '重情护短', '善思求变', '内柔外挺'],
+      style: '遇事先在心里推演几步再出手，尊重逻辑也看重分寸，不喜粗暴硬碰。',
+      strength: '学习吸收快，擅长在复杂局面里理出头绪，有细水长流的耐力。',
+      remind: '容易替亲近的人操心过度，偶尔给自己留出独处放空的时间更自在。',
+      body: '木得子水滋养，基础修复力较好；但冬水偏寒，久坐熬夜易觉下肢发凉或思虑扰眠。'
+    },
+    '乙丑': {
+      base: '看似随和低调，实则骨子里很有定力，能沉下心把琐碎小事做成扎实成果。',
+      tags: ['沉静踏实', '精打细算', '韧性十足', '外圆内方'],
+      style: '注重实际落地与长期积累，习惯步步为营，不轻易被外界浮躁带偏。',
+      strength: '耐压抗折腾，擅长统筹资源与细致执行，关键时刻非常靠得住。',
+      remind: '心事容易往里收，有委屈或疲惫时不必硬扛，适度表达反而更轻松。',
+      body: '寒土培柔木，耐力稳健但气机偏缓，换季时需防寒湿困脾、肩颈僵沉。'
+    },
+    '丙寅': {
+      base: '自带明亮爽朗的气场，热情重义且行动力强，走到哪都容易成为带动氛围的人。',
+      tags: ['明亮热忱', '直爽坦荡', '执行果断', '感染力强'],
+      style: '目标明确就会立刻推进，喜欢光明磊落的沟通方式，反感弯弯绕绕。',
+      strength: '精力恢复快，乐观抗挫，擅长点燃团队士气并开创全新局面。',
+      remind: '急起来语速和节奏容易偏快，给他人留一点消化缓冲的空间会更圆融。',
+      body: '木火相生阳气足，循环与活力基础好；但火旺易耗津液，熬夜上火时咽喉与眼目易干涩。'
+    },
+    '丁卯': {
+      base: '温润细腻而有书卷气，洞察人心精准，像一盏安静却持久的暖灯。',
+      tags: ['温润细腻', '灵感丰沛', '审美敏锐', '外柔内韧'],
+      style: '善用巧劲而非蛮力，习惯温和沟通、以柔克刚，细节处理尤其考究。',
+      strength: '共情力与艺术直觉出众，擅长深度打磨作品与维系高信任度关系。',
+      remind: '对环境氛围和他人情绪较敏感，别把不属于自己的压力背在身上。',
+      body: '阴木生阴火，心思灵动却易耗神，规律睡眠和护眼舒肝是日常稳态关键。'
+    },
+    '戊辰': {
+      base: '格局舒展、沉稳大气，自带让人安心的厚重感，同时内心保留着务实的灵活度。',
+      tags: ['沉稳大度', '包容承载', '信守承诺', '务实稳健'],
+      style: '习惯从全局考量利弊，不轻易表态，一旦拍板就会稳扎稳打坚持到底。',
+      strength: '抗风险能力强，极具责任担当，天然适合统筹协调与托底把关。',
+      remind: '容易习惯性照顾大局而忽略自身感受，适当学会说“不”会更轻盈。',
+      body: '厚土带润，体格底盘通常较实，但饮食过饱或缺乏活动时容易湿滞胀闷。'
+    },
+    '己巳': {
+      base: '心思玲珑且具务实执行力，既有田园般的亲和耐心，也有内在的热忱与干劲。',
+      tags: ['玲珑务实', '细致周全', '内暖外和', '条理清晰'],
+      style: '擅长把宏大设想拆解为清晰步骤，既懂人情世故，也能稳妥落地细节。',
+      strength: '适应力强，统筹细务得心应手，能在平凡处做出让人惊喜的品质。',
+      remind: '思虑较密时容易反复复盘小节，抓大放小能让身心松快很多。',
+      body: '暖火温脾土，吸收运化底子不错，但思虑过重或饮食辛辣时易现口燥心烦。'
+    },
+    '庚午': {
+      base: '刚健利落又带着一股赤诚侠气，眼里容不得糊弄，做事讲究痛快与高标准。',
+      tags: ['刚健果敢', '重诺守信', '直率赤诚', '追求极致'],
+      style: '面对难题敢于迎难而上，决策干净利落，讲究效率与结果导向。',
+      strength: '决断力与抗压爆发力极强，关键节点敢挑重担、能破僵局。',
+      remind: '原则感强时容易显得语气硬朗，柔和一点表达会让你的好意更容易被接住。',
+      body: '火炼真金，骨力与爆发力较强，但偏燥易紧绷，需留心呼吸润泽、口腔及肩背酸紧。'
+    },
+    '辛未': {
+      base: '精致内敛、气质温雅，对生活品质和人际分寸都有自己清晰的审美标准。',
+      tags: ['温雅精致', '心思缜密', '讲究分寸', '外柔内刚'],
+      style: '做事细腻挑剔但有章法，宁缺毋滥，擅长在细节处雕琢质感。',
+      strength: '品鉴力与专注度高，对专业深耕和精细化管理很有天赋。',
+      remind: '偶尔会因追求妥帖而自我消耗，允许事情留有八分留白反而更顺畅。',
+      body: '燥土藏金，呼吸与皮肤对干燥环境敏感，日常宜滋润补水、少食焦烤煎炸。'
+    },
+    '壬申': {
+      base: '思维开阔敏捷，像奔流不息的江水，见识广、转弯快，自带通达大气的格局。',
+      tags: ['通达敏捷', '思路开阔', '随和机敏', '敢闯善变'],
+      style: '不喜欢被死板条框束缚，擅长借势整合与跨界联想，解决突发状况很有一套。',
+      strength: '信息捕捉快、视野宏大，在变动环境里往往能先一步看到机会。',
+      remind: '点子多时容易战线拉太长，聚焦一两件核心目标深耕收获更大。',
+      body: '金水相生，循环代谢与精力恢复力佳，但偏寒凉，久处冷气或贪凉饮易引发畏寒疲乏。'
+    },
+    '癸酉': {
+      base: '清冽灵秀、直觉极准，安静观察时早已洞悉门道，外柔而内有锋芒。',
+      tags: ['清冽灵秀', '直觉敏锐', '条理分明', '独立自持'],
+      style: '注重逻辑自洽与纯粹感，不爱凑无意义的热闹，擅长在安静环境里高效产出。',
+      strength: '分析力与记忆力出众，对数字、文字、技术或专业细节有极高敏锐度。',
+      remind: '容易对不合心意的事暗自挑剔，放宽对琐事的容忍度会更舒展。',
+      body: '金白水清，体质偏清润敏感，换季温差大时需注意保暖护颈与呼吸养护。'
+    },
+    '甲戌': {
+      base: '正直稳重且带着实干底色，既有理想主义的担当，也懂得脚踏实地经营生活。',
+      tags: ['正直稳健', '务实担当', '自尊心强', '守正笃行'],
+      style: '看重规矩与信誉，做事有板有眼，宁可慢一点也要把根基打牢。',
+      strength: '信誉感极佳，耐得住寂寞，擅长在长期赛道里建立稳固优势。',
+      remind: '认准的事有时会略显固执，多听一两句旁观者的建议常能少走弯路。',
+      body: '木坐燥土，精力较为耐耗，但偏干易内热，需留意脾胃运化、筋骨舒展与水分补充。'
+    },
+    '乙亥': {
+      base: '心地温善、包容度高，像临水而生的柔木，既有文雅气质，也有随遇而安的智慧。',
+      tags: ['温润宽和', '善解人意', '灵动顺势', '富有同理心'],
+      style: '善于借力沟通与润滑关系，遇事不激进，常能在舒缓节奏中把事办妥。',
+      strength: '人缘温和且耐力绵长，擅长倾听、协调以及需要长期滋养的创作工作。',
+      remind: '顾虑他人太多时容易犹豫拿不定主意，涉及核心原则要果断立好边界。',
+      body: '水木相生底子柔和，但湿气与寒凉偏重，注意规律运动排湿与晚间早睡护肝。'
+    },
+    '丙子': {
+      base: '外热内冷、头脑清醒，表面热情爽快，实则心里有一把极其理性的尺子。',
+      tags: ['明快理性', '反应机敏', '外热内静', '张弛有度'],
+      style: '既有推进事务的冲劲，又能在关键处冷静刹车，兼具感染力与判断力。',
+      strength: '自我校准能力强，既能台前表达，也能幕后复盘，综合适配度高。',
+      remind: '内心偶尔会在“想冲一把”和“想稳一稳”间拉扯，定好节奏就不必内耗。',
+      body: '水火既济之象，若作息规律则精力平衡；若长期熬夜透支，易现心烦睡浅或手脚冰凉。'
+    },
+    '丁丑': {
+      base: '沉静内秀、外柔内韧，做事不张扬却很有章法，属于默默蓄力的实力派。',
+      tags: ['内秀沉静', '谨慎周密', '吃苦耐劳', '稳中求进'],
+      style: '习惯把准备工作做在前面，不打无准备之仗，看重长期安全感与确定性。',
+      strength: '专注度极高，能守住专业阵地，随着阅历增加越发显现沉稳魅力。',
+      remind: '容易把压力闷在心里独自消化，多做户外散步或与好友畅聊有助于宣泄郁气。',
+      body: '柔火遇湿土，代谢节奏偏缓，易觉疲倦或脾胃偏弱，宜温和饮食、避免生冷过量。'
+    },
+    '戊寅': {
+      base: '既有山岳般的稳重魄力，又藏着破土向上的冲劲，敢于承担大格局任务。',
+      tags: ['厚重果敢', '格局开阔', '有责任感', '不惧挑战'],
+      style: '看重目标高度与执行力度，做事直接有章法，遇到硬骨头反而更有斗志。',
+      strength: '抗压承载力与组织号召力兼备，擅长带领局面从混乱走向秩序。',
+      remind: '责任心强到习惯大包大揽，适度放权能让团队和自己都更轻松。',
+      body: '厚土坐长生，先天体格与恢复底子较好，但木土相制，压力大时易现胃部胀紧或肩背僵硬。'
+    },
+    '己卯': {
+      base: '清雅灵巧、心细如发，外表温顺好相处，实则内心很有原则与独立想法。',
+      tags: ['温雅灵巧', '自律细致', '敏锐守礼', '内有主见'],
+      style: '做事井然有序，重视分寸与美感，习惯在规范框架内发挥巧思。',
+      strength: '细节把控与精准执行能力突出，对人际情绪和环境变化极其敏锐。',
+      remind: '对自己要求过高时容易紧绷，偶尔允许自己偷懒松弛一下大有裨益。',
+      body: '阴木克柔土，压力与情绪易直接反映到消化和睡眠上，规律进餐与舒缓减压尤为重要。'
+    },
+    '庚辰': {
+      base: '干练大度、刚柔并济，既有铁面无私的决断，也有涵容大局的胸怀。',
+      tags: ['刚柔并济', '大度干练', '重义守责', '稳重果断'],
+      style: '判断利落、行事磊落，既讲原则也通人情，处理棘手事务非常稳妥。',
+      strength: '统筹力和执行力俱佳，能扛大事也能守细节，自带令人信赖的权威感。',
+      remind: '习惯扮演强者角色，疲惫时也别忘了照顾好自己的情绪与休息节奏。',
+      body: '湿土生金，筋骨与基础体力通常扎实，注意防久坐湿重与换季呼吸系统养护。'
+    },
+    '辛巳': {
+      base: '灵动精致、机敏好强，举止得体有分寸，内心对自我成长有着持续追求。',
+      tags: ['机敏精致', '礼仪周全', '进取心强', '巧思善变'],
+      style: '反应快、懂变通，注重效率与体面，擅长在复杂人际和规则中找准突破口。',
+      strength: '洞察力与表达力出众，适应新环境极快，能把精致审美融入日常工作。',
+      remind: '心气高时容易操之过急，放慢一点呼吸节奏反而更能稳操胜券。',
+      body: '珠玉临火，灵动却易耗气阴，熬夜或高强度用脑后易现口干、咽喉敏感或眠浅。'
+    },
+    '壬午': {
+      base: '外柔内热、灵动慷慨，思维既有水的包容变化，又有火的热情与执行速度。',
+      tags: ['热情灵动', '慷慨大气', '脑筋活络', '敢想敢干'],
+      style: '行动力和想象力双在线，喜欢新鲜事物，沟通风格明快直接，不拖泥带水。',
+      strength: '资源整合与临场应变极强，往往能在别人观望时率先跑出成果。',
+      remind: '精力充沛时容易连轴转忽略电量预警，学会分段休息更能保持长久高产。',
+      body: '水火对映，活力旺但节律波动较明显，切忌长期晚睡熬夜，需兼顾降心火与养阴液。'
+    },
+    '癸未': {
+      base: '温和含蓄、内心深沉，看似安静不争，实则对目标有着极强的韧性与盘算。',
+      tags: ['含蓄深沉', '耐力持久', '细腻稳重', '低调务实'],
+      style: '习惯不动声色地观察局势，谋定而后动，做事扎实且极具保密与分寸意识。',
+      strength: '抗耗能力强，善于深度思考和长线布局，不显山露水却常能成事。',
+      remind: '思虑藏得太深容易觉得累，找信任的人适度倾诉能让思路更加清爽。',
+      body: '燥土制柔水，水分代谢与脾胃节律较敏感，日常宜温润补水、少熬夜、适度拉伸。'
+    },
+    '甲申': {
+      base: '果断独立、自尊自强，在压力与规矩下反而更能激发斗志，属于越磨越亮的类型。',
+      tags: ['独立果敢', '抗压自强', '逻辑清晰', '雷厉风行'],
+      style: '目标感鲜明，做事干脆利落，不喜欢拖沓和情绪化内耗，讲求真本事。',
+      strength: '危机处理和攻坚克难能力突出，能快速切中要害并推动问题落地解决。',
+      remind: '遇事容易先靠自己硬顶，适当柔和沟通并借助团队力量会更省力。',
+      body: '金木相制，筋骨关节、颈肩肌肉及肝胆疏泄易受紧绷情绪影响，活动前宜充分热身。'
+    },
+    '乙酉': {
+      base: '外表清秀精致、气质干练，内心敏锐且有主见，追求利落清爽的生活秩序。',
+      tags: ['清秀干练', '敏锐果决', '审美在线', '讲究效率'],
+      style: '注重细节与节奏，观察力极强，能够迅速识别关键痛点并做出精准应对。',
+      strength: '判断敏锐、领悟力高，在专业深耕、设计审美或精细决策领域表现亮眼。',
+      remind: '弦绷太紧时容易感到焦虑或挑剔，规律放松与慢运动能很好安抚神经。',
+      body: '金克柔木，呼吸道、皮肤及四肢末端较敏感，换季防风寒、日常防小磕碰扭伤。'
+    },
+    '丙戌': {
+      base: '厚道光明、热心稳重，像秋末依然温暖的夕阳，既有担当热忱，也懂得沉淀收敛。',
+      tags: ['厚道光明', '踏实守信', '外暖内稳', '重视情义'],
+      style: '为人实在不虚浮，做事有始有终，看重长期口碑与家人朋友间的真挚联结。',
+      strength: '情绪稳定且自带暖意，能在团队中起到定心丸作用，执行耐力出色。',
+      remind: '对身边人太讲义气时容易委屈自己，合理分配精力才能走得更远。',
+      body: '火入燥库，阳气存底但偏干热，饮食宜清润少燥，留意胃火、口腔与睡眠深浅。'
+    },
+    '丁亥': {
+      base: '温雅通透、富有灵气，既有火的温情与洞察，也有水的智慧与从容定力。',
+      tags: ['温雅通透', '善思明理', '优雅从容', '富有人情味'],
+      style: '行事优雅有条理，擅长兼顾情理与规则，沟通自带安抚力，不轻易动怒。',
+      strength: '贵人缘与口碑通常较好，善于用智慧化解冲突，适合长期价值积累。',
+      remind: '有时会想得过于周全而推迟行动，先迈出第一步往往比完美方案更重要。',
+      body: '水火暗合，基础平衡度较好，但秋冬寒凉时易觉手足微冷或精力偏低，宜温养作息。'
+    },
+    '戊子': {
+      base: '沉稳务实又暗藏精明，表面不疾不徐，其实对资源、节奏和机会算得很清。',
+      tags: ['稳重精明', '务实克制', '条理扎实', '眼光长远'],
+      style: '讲究投入产出与风险控制，不贪虚名，偏爱稳扎稳打、看得见摸得着的进展。',
+      strength: '理财与资源统筹意识强，情绪平稳，能把复杂局势经营得井井有条。',
+      remind: '习惯提前防范风险，偶尔放开手脚享受当下的轻松时刻会让生活更有滋味。',
+      body: '厚土临润水，体质偏稳，但久坐不动易湿气偏重或循环偏慢，坚持快走慢跑很契合。'
+    },
+    '己丑': {
+      base: '谦和笃实、耐力惊人，像历经四季的沃土，低调务实却拥有极强的承托力。',
+      tags: ['笃实厚道', '耐力惊人', '谦和守礼', '踏实靠谱'],
+      style: '不爱夸夸其谈，习惯用持续稳定的输出说话，越是细水长流的事越有优势。',
+      strength: '极度可靠、抗折腾，在需要耐心沉淀与长期维护的领域拥有不可替代性。',
+      remind: '固守熟悉路径时容易错过新变化，保持一点好奇心与弹性会让道路更宽。',
+      body: '湿土重叠，脾胃运化与水湿代谢偏缓，少食甜腻冰饮，多晒太阳与出汗运动最舒畅。'
+    },
+    '庚寅': {
+      base: '爽朗干练、行动力爆棚，有着开拓者的魄力和直接痛快的处事风格。',
+      tags: ['爽朗开拓', '行动力强', '直率果敢', '不拘小节'],
+      style: '看到方向就敢大步往前冲，讨厌拖泥带水，擅长打破沉闷僵局开辟新路。',
+      strength: '爆发力、执行速度与独立闯劲极佳，面对陌生领域也能快速上手。',
+      remind: '步子迈得大时容易忽略细枝末节，重要节点多复核一遍更稳妥。',
+      body: '金木相冲对峙之基，体力充沛但易急躁紧绷，运动及出行留心关节护具与舒展拉伸。'
+    },
+    '辛卯': {
+      base: '精致灵敏、风度优雅，对生活与工作都有着敏锐的品味和灵活的应变能力。',
+      tags: ['精致灵敏', '风度优雅', '巧思善谋', '注重质感'],
+      style: '讲究体面、效率与美感并存，擅长用巧妙办法达成目标，善于打理人际细节。',
+      strength: '审美力、沟通技巧与商业嗅觉俱佳，能把专业能力包装得得体大方。',
+      remind: '偶尔会在意他人评价而增加心理负担，笃定自己节奏反而更显从容。',
+      body: '金木相克偏细腻，皮肤、呼吸及神经舒缓较敏感，规律作息与柔和瑜伽拉伸很适合。'
+    },
+    '壬辰': {
+      base: '胸怀宽广、自带威望与主见，既有水的灵动智慧，也有土的沉稳承载力。',
+      tags: ['大气果决', '胸怀宽广', '智慧沉稳', '自带气场'],
+      style: '擅长宏观统筹与定调掌舵，遇大事不慌乱，能够在变动中稳住基本盘。',
+      strength: '格局观与执行力并重，学习转化能力强，具备天然的组织与协调优势。',
+      remind: '主见强时容易无意间主导全场，多留些倾听空间会让合作更加默契。',
+      body: '水归润库，底气与恢复力较好，但偏湿寒，注意腰腹保暖与避免夜间过饱。'
+    },
+    '癸巳': {
+      base: '外表温和安静，内里却藏着聪慧热忱与敏锐的洞察力，属于柔中带光的智者型。',
+      tags: ['聪慧内敛', '洞察入微', '外静内热', '应变自如'],
+      style: '观察细致、善于把握时机，表面不争不抢，实际上心里早有清晰规划。',
+      strength: '悟性极高，擅长把复杂信息提炼为实用方案，人际往来进退得体。',
+      remind: '内心戏偶尔偏多，精力有限时不必事事追求面面俱到，轻装前行更顺心。',
+      body: '水火暗藏交织，易因思虑过多导致睡眠偏浅或咽喉微燥，睡前远离电子屏很有帮助。'
+    },
+    '甲午': {
+      base: '才思敏捷、表达富有感染力，热情坦诚且注重理想价值，自带生机勃勃的气质。',
+      tags: ['才思敏捷', '热情坦荡', '富有创意', '真诚明快'],
+      style: '喜欢自由发挥创意，做事投入度极高，沟通直白有温度，擅长带动他人共鸣。',
+      strength: '输出能力与领悟力出众，擅长把抽象理念变成生动鲜活的表达或产品。',
+      remind: '情绪上来时容易凭一时热忱透支体力，注意收放节奏避免虎头蛇尾。',
+      body: '木火通明，思维活跃但耗神较快，熬夜用眼过度易心烦眼干，宜早睡清润。'
+    },
+    '乙未': {
+      base: '温润谦和而暗藏坚韧，既懂得体贴周遭，又能稳稳守住自己的底线与积累。',
+      tags: ['温润坚韧', '细水长流', '体贴务实', '不急不躁'],
+      style: '偏爱循序渐进的稳健节奏，注重长期耕耘与关系维护，很少做出冒进举动。',
+      strength: '耐心极佳，擅长持续打磨与资源沉淀，是经得起时间检验的长期主义者。',
+      remind: '遇到变动时容易本能抗拒，适度拥抱小步试错能帮你打开新空间。',
+      body: '木坐燥土，精力偏温和持久，但换季燥热时易觉口干、胃胀，宜温润膳食。'
+    },
+    '丙申': {
+      base: '明快豁达、精明能干，既有阳光般的热忱，又有务实的效率意识与开拓精神。',
+      tags: ['明快豁达', '精明干练', '行动力强', '务实乐观'],
+      style: '不爱空谈，喜欢把热情转化为实打实的成果，节奏明快，敢于尝试新路径。',
+      strength: '应变与落地能力双强，面对挑战乐观积极，擅长在动态竞争中捕捉先机。',
+      remind: '步调快时容易觉得旁人慢半拍，多一份耐心沟通能让协作更顺滑。',
+      body: '火炼申金，活力较好但偏燥动，高强度奔波后需留心呼吸咽喉与及时补水休息。'
+    },
+    '丁酉': {
+      base: '优雅聪慧、审美独到，对细节有着极高要求，安静时自带一种从容精致的魅力。',
+      tags: ['优雅聪慧', '审美独到', '自律精致', '敏锐细腻'],
+      style: '做事有条不紊，讲究品质感与专业度，不随波逐流，有自己独到的品鉴眼光。',
+      strength: '专注且精益求精，擅长在精细领域、创意表达或专业服务中脱颖而出。',
+      remind: '对不完美的事物容易心生烦躁，学会抓核心重点、放过无关紧要的小瑕疵。',
+      body: '阴火临金，心神灵敏易耗，熬夜易引发眼疲劳、口干或轻度焦虑，宜静心养阴。'
+    },
+    '戊戌': {
+      base: '稳如磐石、诚信正直，原则清晰且极有担当，是身边人遇到大事最先想到的人。',
+      tags: ['稳如磐石', '诚信正直', '原则分明', '厚重担当'],
+      style: '脚踏实地、言出必行，不喜花哨捷径，习惯凭真功夫一步步把地基夯实。',
+      strength: '极强的定力与抗风浪能力，能守住核心基业，在长周期考验中愈显价值。',
+      remind: '性格偏实诚固执，遇到新观念或人际摩擦时，多留一点转圜余地会更轻松。',
+      body: '厚燥双土，体格底盘通常较实但偏燥热，日常多饮温水、增加果蔬纤维助肠道畅通。'
+    },
+    '己亥': {
+      base: '温和善良、灵动踏实，兼具务实的生活智慧与包容变通的好性格。',
+      tags: ['温和灵动', '务实包容', '善于谋划', '亲和力强'],
+      style: '懂得顺势而为，做事灵活不死板，既照顾现实基础，又善于发现身边的机会。',
+      strength: '人际亲和力极佳，统筹日常与资源转化能力强，生活经营得有声有色。',
+      remind: '想法较多时容易分散注意力，定期梳理待办清单能让你效率倍增。',
+      body: '润土临寒水，脾胃喜温畏凉，少吃生冷隔夜食物，规律适度出汗运动有益气血循环。'
+    },
+    '庚子': {
+      base: '清朗机敏、才思通透，既有果断利落的逻辑底色，也有灵动细腻的洞察力。',
+      tags: ['清朗机敏', '逻辑通透', '表达精准', '独立清醒'],
+      style: '看问题一针见血，做事干净利落，追求清晰透明的沟通与高效率协作。',
+      strength: '分析力与专业悟性出众，能把复杂问题拆解得明明白白，擅长技术与策划。',
+      remind: '有时言语过于直白犀利，先肯定再提建议会让你的真知灼见更受欢迎。',
+      body: '金水相生偏清寒，基础代谢流畅，但秋冬及空调房需护好颈背、关节防寒湿。'
+    },
+    '辛丑': {
+      base: '沉静自律、外柔内刚，有着珍珠般的温润质感，越经历沉淀越见通透从容。',
+      tags: ['沉静自律', '外柔内刚', '细致严谨', '耐得住沉淀'],
+      style: '习惯低头耕耘、用实力证明自己，注重秩序、规矩与长期稳定的积累。',
+      strength: '定力极佳、细致可靠，在专业研究、财务风控或精细运营领域优势明显。',
+      remind: '情绪习惯向内压抑，别把所有标准都定到满分，适当释放压力更利于身心轻快。',
+      body: '湿土藏阴金，体质偏凉缓，注意暖胃健脾、适度有氧运动以提振阳气与循环。'
+    },
+    '壬寅': {
+      base: '才情舒展、乐观豁达，既有江海般的包容格局，也有源源不断的创意与生命力。',
+      tags: ['才情舒展', '乐观豁达', '善思善行', '亲和大气'],
+      style: '思维开放、乐于分享，做事兼顾长远眼界与实际体验，很有感染力和创造力。',
+      strength: '表达与企划能力突出，善于搭建平台与联结同频伙伴，适应力极强。',
+      remind: '兴趣广泛时容易同时铺开太多事，给核心项目留出专属时间更能出精品。',
+      body: '水木相生生机足，精力底盘良好，但思虑活跃易晚睡，护肝明目与规律作息很重要。'
+    },
+    '癸卯': {
+      base: '温润雅致、灵气逼人，心地善良且直觉敏锐，自带一种安静疗愈的亲和气质。',
+      tags: ['温润雅致', '灵气细腻', '善解人意', '审美柔和'],
+      style: '习惯温和渐进地推进事务，注重人文关怀与细节美感，很少与人正面冲突。',
+      strength: '共情力、文字审美与细致洞察力出众，能润物细无声地赢得深度信任。',
+      remind: '心思细腻容易替别人着想太多，学会先安顿好自己的电量再去照顾周围。',
+      body: '清露润柔木，体质偏清秀敏感，忌过度熬夜与情绪憋闷，舒缓拉伸与早睡最养人。'
+    },
+    '甲辰': {
+      base: '宽厚大气、根基扎实，既有参天之木的向上格局，也有厚土承载的稳健务实。',
+      tags: ['宽厚大气', '根基扎实', '稳中有进', '值得托付'],
+      style: '做事谋定后动，不急功近利，懂得平衡理想与现实，善于整合资源长期耕耘。',
+      strength: '大局观与抗压能力兼备，既有担当又能包容不同声音，越到中后期越稳。',
+      remind: '有时会因顾全大局而放慢决断速度，面对明确机会可以更果敢一点。',
+      body: '润土培大木，体质基础通常稳健，留意饮食清淡不过饱，避免湿滞困倦。'
+    },
+    '乙巳': {
+      base: '聪慧灵动、热情善表达，像阳光下舒展的花木，既有柔美亲和力，也有向上的干劲。',
+      tags: ['聪慧灵动', '善交善言', '明亮积极', '灵活变通'],
+      style: '反应机敏、表达有温度，擅长把想法快速落地展示，善于在互动中打开局面。',
+      strength: '创意表达、沟通协调与环境适应力俱佳，总能为周围带来鲜活能量。',
+      remind: '思维转速快时容易精力分散或心浮气躁，每天留片刻安静独处能稳住内核。',
+      body: '木火相生，精力活跃但易消耗阴液，熬夜上火时易现咽干睡浅，注意滋润降温。'
+    },
+    '丙午': {
+      base: '光明炽烈、气场鲜明，为人真诚豪爽、敢爱敢恨，自带一往无前的强大生命力。',
+      tags: ['光明豪爽', '热情果敢', '感染力极强', '坦荡真诚'],
+      style: '行事风风火火，认定目标就全力以赴，讨厌虚伪算计，讲究堂堂正正。',
+      strength: '爆发力、号召力与抗挫韧性极强，关键时刻能凭借热情与魄力扭转局势。',
+      remind: '火气旺时容易说话直冲或过度透支自己，学会给自己降温留白会更有大将风度。',
+      body: '双火阳气充沛，活力足但偏燥热，忌熬夜辛辣过量，重点留意睡眠深浅、心火与口腔咽喉。'
+    },
+    '丁未': {
+      base: '外温内热、重情踏实，看似柔和安静，实则骨子里有很强的坚持与守护意识。',
+      tags: ['温厚执着', '重情踏实', '内热外柔', '细心周到'],
+      style: '做事耐心细腻，注重长久情分与实际体验，习惯一步一个脚印把生活过好。',
+      strength: '耐力与专注度好，擅长在温馨稳健的环境里持续输出高质量成果。',
+      remind: '执着起来偶尔会钻牛角尖，换个角度看问题往往能豁然开朗。',
+      body: '火临燥土，体质偏温燥，日常宜多喝温水、饮食清润，留意消化节律与晚间降燥。'
+    },
+    '戊申': {
+      base: '沉稳务实又透着灵动巧思，既有厚土般的可靠底盘，也能用清晰逻辑把专业能力落到实处。',
+      tags: ['沉稳机敏', '务实巧干', '专业扎实', '从容有度'],
+      style: '不爱空喊口号，习惯先看清条件与边界，再用高性价比的方法把事情稳步做成。',
+      strength: '统筹与转化能力兼备，既能守住基本盘，也擅长把积累的经验打磨成长期产出。',
+      remind: '思虑较细时偶尔会略显谨慎慢热，看准核心方向后可以更果断地迈出第一步。',
+      body: '厚土生申金，底盘较稳、代谢偏平顺，换季留意呼吸道保湿与久坐后的腰背舒展。'
+    },
+    '己酉': {
+      base: '温润细致、审美敏锐，表面温和好相处，骨子里对秩序、质感与分寸有着清明的坚持。',
+      tags: ['温润精致', '细腻自律', '条理清晰', '外柔内明'],
+      style: '注重细节打磨与体面分寸，擅长润物无声地把琐碎事务梳理得井井有条。',
+      strength: '品控力、共情力与耐心俱佳，非常适合专业深耕、品质打磨或需要高信任度的协作。',
+      remind: '容易因为追求周全而暗自紧绷，适当放宽对非核心小节的执念会轻松许多。',
+      body: '湿润柔土生阴金，体质偏清润敏感，注意暖胃饮食、少食寒凉并做好换季防燥。'
+    },
+    '庚戌': {
+      base: '刚正不阿、稳健果决，既有原则底线，也有务实担当，给人沉稳可靠的信赖感。',
+      tags: ['刚正稳健', '原则清晰', '务实果决', '重信守诺'],
+      style: '做事一是一、二是二，看重规则与长期信誉，处理复杂事务条理分明。',
+      strength: '定力强、判断稳，在需要把关、风控、专业技术或长期管理的岗位非常出彩。',
+      remind: '有时把责任和规矩看得太紧，生活里多添一点幽默松弛会更有幸福感。',
+      body: '燥土培刚金，基础体格偏实但易干紧，注意呼吸润养、口腔护理与肩背放松。'
+    },
+    '辛亥': {
+      base: '清雅洒脱、才思灵秀，审美在线且富有书卷气，待人接物既体面又带着几分真性情。',
+      tags: ['清雅洒脱', '才思灵秀', '审美出众', '真挚通透'],
+      style: '不喜欢僵化枯燥的流程，擅长用灵动巧思和得体表达解决问题，追求品质与自在。',
+      strength: '悟性高、表达优雅，兼具理性条理与艺术感受力，容易赢得好感与认可。',
+      remind: '偶尔会因追求理想感而略显挑剔或情绪起伏，落地小目标能带来扎实成就感。',
+      body: '金水相生偏清润，思维灵动但易畏寒，秋冬注意保暖护足，少食生冷寒凉之物。'
+    },
+    '壬子': {
+      base: '思维开阔、机智通透，反应速度极快，内心主见鲜明，自带乘风破浪的胆识与活力。',
+      tags: ['机智通透', '胆识过人', '思维飞快', '独立果敢'],
+      style: '遇事变通极快，讨厌墨守成规，擅长在动态变化中抓住核心脉络并迅速出击。',
+      strength: '信息处理与破局能力极强，精力充沛，面对挑战有天然的探索欲与冲劲。',
+      remind: '步调太快或情绪波动时容易冲动做决定，重要选择睡一觉再拍板更稳当。',
+      body: '双水阳旺，循环代谢活跃但偏寒，切忌熬夜透支与过度贪凉，注意护腰暖腹。'
+    },
+    '癸丑': {
+      base: '沉静内敛、坚韧务实，表面波澜不惊，其实心里思路清晰、极有定力与耐心。',
+      tags: ['沉静内敛', '坚韧务实', '深思熟虑', '低调稳重'],
+      style: '喜欢安静观察、周密筹划，不抢风头但把控力强，能一步步把难事磨成成果。',
+      strength: '极强的隐忍力、抗压度与长线执行力，在需要深度积累的领域后发优势明显。',
+      remind: '习惯把压力独自藏在心里，多接触温暖明朗的人和户外阳光能提振不少能量。',
+      body: '寒水遇湿土，代谢节奏易偏慢，易觉手脚凉或倦怠，日常宜温热饮食与适度出汗运动。'
+    },
+    '甲寅': {
+      base: '正直挺拔、生命力旺盛，有强烈的进取心与担当意识，习惯靠自己开疆拓土。',
+      tags: ['正直挺拔', '独立自强', '斗志昂扬', '不屈不挠'],
+      style: '目标明确、意志坚定，不喜欢依附他人，做事讲究堂堂正正、全力推进。',
+      strength: '抗挫力和自我驱动力极强，逆境中也能保持向上生长的韧劲与魄力。',
+      remind: '主见很强时容易显得固执不肯转弯，学会刚柔相济、适度借力会走得更顺。',
+      body: '双木阳旺，体能与筋骨伸展力较好，但易肝气偏紧，注意情绪疏泄与颈肩拉伸。'
+    },
+    '乙卯': {
+      base: '清雅温和却极有韧性，像春风中的翠竹，看似柔顺亲和，实则很难被轻易折服。',
+      tags: ['清雅柔韧', '温和执着', '人缘细腻', '灵动向上'],
+      style: '擅长以柔克刚、润物细无声地达成目标，注重人际和谐与持续积累。',
+      strength: '耐力绵长、协调力好，在需要审美、耐心和长期经营的领域得心应手。',
+      remind: '表面好说话但心里其实很有主意，遇到不想答应的事不妨温和直接说明。',
+      body: '双木清秀，肝胆与神经舒缓度关联紧密，规律早睡、亲近自然与舒展筋骨最养身。'
+    },
+    '丙辰': {
+      base: '豁达明朗、宽厚有度，既有阳光般的亲和热忱，又具备稳重包容的涵养。',
+      tags: ['豁达明朗', '宽厚有度', '乐观稳健', '自带亲和'],
+      style: '待人接物大方得体，不斤斤计较，做事兼顾热情推进与稳健收口。',
+      strength: '情绪底色积极稳定，沟通流畅有温度，擅长凝聚人气并稳步推动合作。',
+      remind: '有时过于好心宽容而忽略细节把关，关键节点定好清晰规则更有保障。',
+      body: '阳火照润土，寒暖平衡度较好，饮食避免暴饮暴食与过量冰冷，整体底盘较稳。'
+    },
+    '丁巳': {
+      base: '外静内明、专注炽热，平时温和有礼，一旦投入热爱的事便展现出惊人能量。',
+      tags: ['外静内明', '专注炽热', '礼仪周全', '执着精进'],
+      style: '做事有礼有节、注重条理，内心对理想和专业怀有持久热忱，执行耐力强。',
+      strength: '深度聚焦能力出众，既有洞察力也有持续攻坚的火候，容易做出代表作。',
+      remind: '连续高强度投入时容易忘记休息，主动给自己设定停机放松时间更长久。',
+      body: '双火偏温燥，代谢快却易耗阴津，熬夜用脑易现眼干、心烦睡浅，宜清润滋养。'
+    },
+    '戊午': {
+      base: '厚重热忱、豪爽重诺，自带一股端正大气的气场，对待认定的事极度专注投入。',
+      tags: ['厚重热忱', '端正大气', '重诺守义', '专注有力'],
+      style: '为人实在大方，做事干脆有魄力，不喜背后议论，偏爱光明磊落的合作关系。',
+      strength: '能量底盘充沛、承载力极强，关键时刻能稳住阵脚并带动全局向前冲。',
+      remind: '性子急起来容易固执己见，遇事缓三秒再回应，既保住了原则又显从容。',
+      body: '火土同旺偏燥热，阳气充足但易内燥，饮食宜清淡润泽，留意睡眠与作息平稳。'
+    },
+    '己未': {
+      base: '温厚笃实、内心坚定，待人诚恳实在，属于脚踏实地把日子和事业经营扎实的类型。',
+      tags: ['温厚笃实', '诚恳可靠', '韧性深厚', '踏实守正'],
+      style: '不追逐虚浮热点，习惯按部就班把每一环节做实，极重信用与长期积累。',
+      strength: '耐心和承压能力极强，能在琐碎与漫长周期里稳住节奏，后劲十足。',
+      remind: '习惯按老经验稳妥行事，面对外部变化时适度保持开放心态会更游刃有余。',
+      body: '厚土偏温燥，脾胃运化易受饮食过饱或焦躁情绪影响，宜细嚼慢咽、规律散步。'
+    },
+    '庚申': {
+      base: '刚毅果断、独立自主，做事干脆利落、极重义气，属于靠真本事立身的行动派。',
+      tags: ['刚毅果断', '独立强干', '重义直率', '执行硬核'],
+      style: '效率至上、直奔主题，遇到难题不推诿，习惯用直接有效的方案快速破局。',
+      strength: '抗压力、决断力与专业攻坚力极强，言行一致，在硬核赛道极具竞争力。',
+      remind: '性格直爽有时容易显得锋芒过露，多一分委婉和耐心会让合作事半功倍。',
+      body: '双金刚健，骨骼与爆发基础较好，但偏刚燥紧绷，留意呼吸道、筋骨放松及运动热身。'
+    },
+    '辛酉': {
+      base: '纯粹精致、清朗自律，对自身形象、专业标准和生活秩序都有着极高要求。',
+      tags: ['纯粹精致', '高标自律', '独立清醒', '质感敏锐'],
+      style: '讲究条理分明与精雕细琢，不愿将就凑合，习惯把事情做到让自己满意为止。',
+      strength: '专业洞察力与品控能力出众，独立思考能力强，擅长打造高水准成果。',
+      remind: '标准太高容易让自己和身边人都略感紧绷，接纳适度不完美反而更自在。',
+      body: '双金清肃，皮肤与呼吸系统对干冷空气较敏感，日常宜滋润保湿、注意肩颈舒展。'
+    },
+    '壬戌': {
+      base: '沉稳深邃、外圆内方，既有开阔的眼界与灵活性，也有守住底线的定力与魄力。',
+      tags: ['深邃沉稳', '外圆内方', '眼光独到', '能屈能伸'],
+      style: '善于统筹全局，既懂灵活变通，又能在关键利益与原则面前稳如泰山。',
+      strength: '资源驾驭与危机定力俱佳，善于从长周期视角做判断，不易被短期波动带偏。',
+      remind: '防备心有时偏重，对真正值得信赖的伙伴多一点坦诚互动会更舒心。',
+      body: '燥土制旺水，节律易受作息和压力影响，注意水分平衡、腰腹保暖与规律排压。'
+    },
+    '癸亥': {
+      base: '思维深广、直觉通透，情感丰沛却不失克制，像深沉静谧的江海般蕴含能量。',
+      tags: ['深广通透', '直觉超群', '外静内涌', '包容力强'],
+      style: '善于深度思考和幕后推演，不喜浮于表面的热闹，擅长洞察事物底层脉络。',
+      strength: '学习深度、想象力与共情力极强，擅长研究分析、策略规划与创意沉淀。',
+      remind: '内心感受太丰富时容易陷入情绪低潮或拖延，多晒太阳、动起来能迅速提气。',
+      body: '双水偏寒润，代谢与循环在冷湿季节易变慢，注意驱寒保暖、适度有氧出汗。'
+    }
+  };
+
+  /* =========================================================================
+   * 四、16 组十神/五行组合格局特征 + 11 类精确动态命名地支信号库
+   * ========================================================================= */
+  const PATTERN_LIB = [
+    { id: 'muhuo', name: '木火通明之象', test: (c) => c.wxPct['木'] >= 22 && c.wxPct['火'] >= 22 && c.dryWet < 35,
+      trait: '思维与表达通道顺畅，想法落地有感染力，擅长把复杂概念讲得清晰生动。',
+      body: '日常脑力活跃，规律早睡与护眼舒心可让精力持续在线。' },
+    { id: 'jinshui', name: '金白水清之象', test: (c) => c.wxPct['金'] >= 22 && c.wxPct['水'] >= 22 && c.dryWet > -35,
+      trait: '逻辑清晰、条理分明，处事清爽利落，对专业细节有着出色的敏锐度。',
+      body: '体质偏清润，换季温差大时注意保暖护颈与规律热身。' },
+    { id: 'shishen_yin', name: '食印相辅', test: (c) => c.godCount['食神'] >= 1 && (c.godCount['正印'] + c.godCount['偏印']) >= 1,
+      trait: '既有温润的包容思考力，又有从容输出与享受生活的雅兴，节奏拿捏得当。',
+      body: '懂得自我调节，保持温和规律的饮食作息即可稳固底盘。' },
+    { id: 'shangguan_yin', name: '伤官配印', test: (c) => c.godCount['伤官'] >= 1 && (c.godCount['正印'] + c.godCount['偏印']) >= 1,
+      trait: '创意锐利而有分寸感，既敢突破常规，又能用沉淀与学习为直觉托底。',
+      body: '思虑运转偏快，高强度用脑后适当静坐或散步有助于安神稳眠。' },
+    { id: 'guanyin', name: '官印相生', test: (c) => c.godCount['正官'] >= 1 && (c.godCount['正印'] + c.godCount['偏印']) >= 1,
+      trait: '做事讲规矩、重承诺，自带沉稳得体的秩序感，容易获得长辈与协作方信任。',
+      body: '责任意识强，适时放下脑中待办清单、保证充足休息尤为重要。' },
+    { id: 'shayin', name: '杀印相生', test: (c) => c.godCount['七杀'] >= 1 && (c.godCount['正印'] + c.godCount['偏印']) >= 1,
+      trait: '抗压转化力突出，面对棘手挑战时反而冷静果断，能把压力化为推进动力。',
+      body: '高压阶段神经易紧绷，日常坚持规律拉伸或深呼吸有助于舒缓肩背压力。' },
+    { id: 'shishang_cai', name: '食伤生财', test: (c) => (c.godCount['食神'] + c.godCount['伤官']) >= 1 && (c.godCount['正财'] + c.godCount['偏财']) >= 1,
+      trait: '头脑活络、务实巧干，善于把自身技能与创意转化为实实在在的价值。',
+      body: '奔波操心多时精力消耗偏快，注意按时进餐、别因忙碌透支肠胃与睡眠。' },
+    { id: 'caiguan', name: '财官相济', test: (c) => (c.godCount['正财'] + c.godCount['偏财']) >= 1 && (c.godCount['正官'] + c.godCount['七杀']) >= 1,
+      trait: '目标感清晰、注重效率与结果，做事条理务实，擅长在规则框架内稳步进取。',
+      body: '习惯把日程排得很满，给自己留出固定的放空与运动档期大有裨益。' },
+    { id: 'bijie_strong', name: '比劫帮身有力', test: (c) => (c.godCount['比肩'] + c.godCount['劫财']) >= 2,
+      trait: '独立自强、重义气、行动力足，认定的方向不轻言放弃，自带一股硬朗底气。',
+      body: '基础体力与抗折腾能力通常不弱，注意避免因一时逞强过度透支体能。' },
+    { id: 'yin_heavy', name: '印星厚重护身', test: (c) => (c.godCount['正印'] + c.godCount['偏印']) >= 2.5,
+      trait: '内心世界丰富、爱琢磨也重安全感，思考周全，但有时容易想得多、动得慢。',
+      body: '偏静少动时容易觉倦怠或代谢偏缓，适度户外运动出汗能迅速唤醒状态。' },
+    { id: 'huoyan_tuzao', name: '暖燥偏盛', test: (c) => c.dryWet >= 24 && (c.wxPct['火'] + c.wxPct['土']) >= 55,
+      trait: '性情明快热忱，做事干脆有冲劲，但节奏拉太快时容易感到烦躁急切。',
+      body: '津液偏耗，日常宜清润饮食、少熬夜少焦烤，重点留意睡眠深浅与咽喉保湿。' },
+    { id: 'jinhan_shuileng', name: '清寒偏润', test: (c) => c.dryWet <= -24 && (c.wxPct['金'] + c.wxPct['水']) >= 50,
+      trait: '冷静理性、情绪克制，观察问题细致客观，但外在表达有时显得慢热含蓄。',
+      body: '循环偏凉缓，冬春换季注意腰腹与四肢保暖，多晒太阳、饮食以温热为宜。' },
+    { id: 'shitu_menhuo', name: '湿土偏重', test: (c) => c.wetEarthCount >= 2 || (c.wxPct['土'] >= 30 && c.dryWet <= -5),
+      trait: '包容实在、耐力稳健，做事不急躁，习惯按自己的稳妥步调推进。',
+      body: '脾胃运化与代谢节律易偏缓、易有胀闷倦怠感，宜饮食清淡温润并配合有氧排湿。' },
+    { id: 'tu_heavy_jin', name: '厚土蓄积', test: (c) => c.wxPct['土'] >= 34 && c.wxPct['木'] <= 14,
+      trait: '沉稳守信、稳重踏实，但面对突发变动时容易略显纠结或放不开手脚。',
+      body: '气机偏沉，规律快走、舒展拉伸与清爽膳食能很好促进代谢畅通。' },
+    { id: 'shuiwang_mu', name: '水润木浮', test: (c) => c.wxPct['水'] >= 34 && c.wxPct['木'] >= 18 && c.wxPct['土'] <= 14,
+      trait: '思维极其灵动跳跃、点子丰沛，适应力强，但偶尔容易思绪飘散难定心。',
+      body: '作息易随兴致波动，固定就寝时间与加强核心力量训练可增强稳态底气。' },
+    { id: 'balanced_flow', name: '五行流转平和', test: (c) => Math.max(...Object.values(c.wxPct)) <= 34 && Math.min(...Object.values(c.wxPct)) >= 8,
+      trait: '心态相对平稳圆融，适应不同环境的能力强，懂得在进退之间自我平衡。',
+      body: '先天节律较匀称，顺应四季冷暖保持作息稳定，整体状态便易维持良好。' }
+  ];
+
+  /* 11 类常见地支刑冲穿害信号（三刑类支持动态精确命名） */
+  const ZHI_RELATIONS_11 = [
+    { id: 'zi_wu', name: '子午相冲', type: '水火激荡', check: (zs) => zs.includes('子') && zs.includes('午'),
+      focus: '睡眠深浅、作息节律、心神舒缓与眼目咽喉保湿',
+      tip: '遇子午引动时容易思绪翻涌或作息错位，尽量固定入睡时间，减少晚间咖啡因与屏幕刺激。' },
+    { id: 'mao_you', name: '卯酉相冲', type: '金木交战', check: (zs) => zs.includes('卯') && zs.includes('酉'),
+      focus: '筋骨关节、口腔牙齿、呼吸道养护与日常防磕碰',
+      tip: '金木对峙重在放缓动作节奏，运动前充分热身，日常出行及居家整理留意手足防磕碰扭伤。' },
+    { id: 'yin_shen', name: '寅申相冲', type: '金木交战', check: (zs) => zs.includes('寅') && zs.includes('申'),
+      focus: '四肢筋骨、颈肩舒展、呼吸道及外出行程安全节奏',
+      tip: '奔波变动较频繁，长途出行或户外锻炼务必留足余量，避免赶时间引发疲劳或小扭伤。' },
+    { id: 'si_hai', name: '巳亥相冲', type: '水火激荡', check: (zs) => zs.includes('巳') && zs.includes('亥'),
+      focus: '睡眠质量、循环节律、情绪降噪与口腔咽喉养护',
+      tip: '心神易受琐事牵动，晚间泡脚舒缓、减少情绪拉扯，有助于维持平稳的睡眠与精力。' },
+    { id: 'chen_xu', name: '辰戌相冲', type: '土气震荡', check: (zs) => zs.includes('辰') && zs.includes('戌'),
+      focus: '脾胃消化、代谢节律、皮肤状态与口腔牙齿养护',
+      tip: '饮食尽量定时定量、少杂食与过凉过燥食物，保持舒畅的排解节奏以减轻胀闷感。' },
+    { id: 'chou_wei', name: '丑未相冲', type: '土气震荡', check: (zs) => zs.includes('丑') && zs.includes('未'),
+      focus: '消化运化、代谢偏缓、腹部保暖与关节防潮',
+      tip: '寒湿与温燥交错，忌冷热食物交替刺激，坚持温和的日常步行有助于脾胃运化顺畅。' },
+    { id: 'yin_si_shen', name: '寅巳申相刑',
+      getName: (zs) => {
+        const hasY = zs.includes('寅'), hasS = zs.includes('巳'), hasSh = zs.includes('申');
+        if (hasY && hasS && hasSh) return '寅巳申三刑';
+        const pairs = [];
+        if (hasY && hasS) pairs.push('寅巳相刑');
+        if (hasS && hasSh) pairs.push('巳申相刑');
+        return pairs.join('、') || '寅巳申相刑';
+      },
+      type: '冲刑交织', check: (zs) => (zs.includes('寅') && zs.includes('巳')) || (zs.includes('巳') && zs.includes('申')),
+      focus: '呼吸道、咽喉、筋骨关节及神经紧绷调节',
+      tip: '行程与事务密集时容易连轴转，主动拆分工作节奏，留心防劳损与日常小磕碰。' },
+    { id: 'chou_xu_wei', name: '丑戌未相刑',
+      getName: (zs) => {
+        const hasC = zs.includes('丑'), hasX = zs.includes('戌'), hasW = zs.includes('未');
+        if (hasC && hasX && hasW) return '丑戌未三刑';
+        const pairs = [];
+        if (hasW && hasX) pairs.push('未戌相刑');
+        if (hasC && hasX) pairs.push('丑戌相刑');
+        return pairs.join('、') || '丑戌未相刑';
+      },
+      type: '土气刑冲', check: (zs) => (zs.includes('丑') && zs.includes('戌')) || (zs.includes('戌') && zs.includes('未')),
+      focus: '脾胃消化、代谢节律、口腔牙齿与皮肤耐受',
+      tip: '容易闷气或消化偏慢，饮食清淡温润、细嚼慢咽，避免久坐熬夜加重身体沉重感。' },
+    { id: 'zi_mao', name: '子卯相刑', type: '水木失谐', check: (zs) => zs.includes('子') && zs.includes('卯'),
+      focus: '作息节律、肝胆疏泄、眼目疲劳与情绪平和',
+      tip: '注意早睡养肝，情绪起伏时先深呼吸放慢节奏，避免因琐碎摩擦消耗心神。' },
+    { id: 'self_xing', name: '辰午酉亥自刑',
+      getName: (zs) => {
+        const hits = ['辰','午','酉','亥'].filter(z => zs.filter(x => x === z).length >= 2);
+        return hits.length ? hits.map(z => `${z}${z}自刑`).join('、') : '辰午酉亥自刑';
+      },
+      type: '内耗纠结', check: (zs) => ['辰','午','酉','亥'].some(z => zs.filter(x => x === z).length >= 2),
+      focus: '情绪内耗、思虑扰眠与日常作息节律放松',
+      tip: '容易自己跟自己较劲，感到纠结疲惫时果断切换环境散步、泡澡或早睡重启。' },
+    { id: 'liu_hai', name: '地支相穿相害', type: '暗耗摩擦', check: (zs) => {
+        for (let i = 0; i < zs.length; i++) {
+          for (let j = i + 1; j < zs.length; j++) {
+            if (HAI_MAP[zs[i]] === zs[j]) return true;
+          }
+        }
+        return false;
+      },
+      focus: '慢性精力损耗、脾胃闷滞与日常细节防护',
+      tip: '多为不知不觉的慢性消耗，避免硬扛疲惫，重视规律检查与舒缓型日常养护。' }
+  ];
+
+  /* =========================================================================
+   * 五、精简经典神煞计算
+   * ========================================================================= */
+  function calcShenSha(pillars) {
+    const yg = pillars.year.gan, yz = pillars.year.zhi;
+    const mz = pillars.month.zhi;
+    const dg = pillars.day.gan, dz = pillars.day.zhi;
+    const allZhi = [pillars.year.zhi, pillars.month.zhi, pillars.day.zhi, pillars.time.zhi];
+    const res = [];
+
+    const tianyiMap = {
+      '甲':['丑','未'],'戊':['丑','未'],'庚':['丑','未'],
+      '乙':['子','申'],'己':['子','申'],
+      '丙':['亥','酉'],'丁':['亥','酉'],
+      '壬':['卯','巳'],'癸':['卯','巳'],
+      '辛':['午','寅']
+    };
+    if (allZhi.some(z => (tianyiMap[dg] || []).includes(z) || (tianyiMap[yg] || []).includes(z))) {
+      res.push({ name: '天乙贵人', desc: '逢事易得助力，遇波折多有转机' });
+    }
+    const wenchangMap = { '甲':'巳','乙':'午','丙':'申','丁':'酉','戊':'申','己':'酉','庚':'亥','辛':'子','壬':'寅','癸':'卯' };
+    if (allZhi.includes(wenchangMap[dg])) {
+      res.push({ name: '文昌贵人', desc: '领悟力佳，喜思善学，文字表达顺畅' });
+    }
+    const taijiMap = {
+      '甲':['子','午'],'乙':['子','午'],'丙':['卯','酉'],'丁':['卯','酉'],
+      '戊':['辰','戌','丑','未'],'己':['辰','戌','丑','未'],
+      '庚':['寅','亥'],'辛':['寅','亥'],'壬':['巳','申'],'癸':['巳','申']
+    };
+    if (allZhi.some(z => (taijiMap[dg] || []).includes(z))) {
+      res.push({ name: '太极贵人', desc: '直觉敏锐，做事善始善终，喜钻研规律' });
+    }
+    const luMap = { '甲':'寅','乙':'卯','丙':'巳','丁':'午','戊':'巳','己':'午','庚':'申','辛':'酉','壬':'亥','癸':'子' };
+    if (allZhi.includes(luMap[dg])) {
+      res.push({ name: '禄神', desc: '自带衣食底气与务实承载力' });
+    }
+    const yimaMap = { '申':'寅','子':'寅','辰':'寅','寅':'申','午':'申','戌':'申','巳':'亥','酉':'亥','丑':'亥','亥':'巳','卯':'巳','未':'巳' };
+    if (allZhi.includes(yimaMap[yz]) || allZhi.includes(yimaMap[dz])) {
+      res.push({ name: '驿马', desc: '行动力足，适宜适度走动与拓展见识' });
+    }
+    const taohuaMap = { '申':'酉','子':'酉','辰':'酉','寅':'卯','午':'卯','戌':'卯','巳':'午','酉':'午','丑':'午','亥':'子','卯':'子','未':'子' };
+    if (allZhi.includes(taohuaMap[yz]) || allZhi.includes(taohuaMap[dz])) {
+      res.push({ name: '桃花', desc: '审美敏锐，人际亲和力与魅力较突出' });
+    }
+    const huagaiMap = { '申':'辰','子':'辰','辰':'辰','寅':'戌','午':'戌','戌':'戌','巳':'丑','酉':'丑','丑':'丑','亥':'未','卯':'未','未':'未' };
+    if (allZhi.includes(huagaiMap[yz]) || allZhi.includes(huagaiMap[dz])) {
+      res.push({ name: '华盖', desc: '内心清雅独立，偏好深度思考与独处充电' });
+    }
+    const tianyiZhi = BRANCHES[(BRANCHES.indexOf(mz) + 11) % 12];
+    if ([pillars.year.zhi, pillars.day.zhi, pillars.time.zhi].includes(tianyiZhi)) {
+      res.push({ name: '天医', desc: '关注身心调养，对养护知识领悟度高' });
+    }
+    const yangrenMap = { '甲':'卯','丙':'午','戊':'午','庚':'酉','壬':'子' };
+    if (yangrenMap[dg] && allZhi.includes(yangrenMap[dg])) {
+      res.push({ name: '羊刃', desc: '性情果敢有爆发力，宜修身养性控节奏' });
+    }
+    return res.slice(0, 6);
+  }
+
+  /* =========================================================================
+   * 六、天文时间与真太阳时算法（含均时差 EoT 与 1986–1991 历史夏令时）
+   * ========================================================================= */
+  function checkChinaDST(y, m, d) {
+    const r = CHINA_DST_RANGES[y];
+    if (!r) return null;
+    const cur = m * 100 + d;
+    const start = r.sm * 100 + r.sd;
+    const end = r.em * 100 + r.ed;
+    if (cur >= start && cur <= end) return r;
+    return null;
+  }
+
+  function dayOfYear(y, m, d) {
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    const start = new Date(Date.UTC(y, 0, 1));
+    return Math.floor((dt - start) / 86400000) + 1;
+  }
+
+  function calcEoTMinutes(y, m, d) {
+    const doy = dayOfYear(y, m, d);
+    const B = (2 * Math.PI * (doy - 81)) / 365;
+    return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  }
+
+  function computeAstronomicalTimes(y, m, d, h, min, lon, adjustDst) {
+    const baseMs = Date.UTC(y, m - 1, d, h, min, 0);
+    const dstOffsetMin = adjustDst ? -60 : 0;
+    const bjMs = baseMs + dstOffsetMin * 60000;
+    const bjDate = new Date(bjMs);
+
+    const bjY = bjDate.getUTCFullYear();
+    const bjM = bjDate.getUTCMonth() + 1;
+    const bjD = bjDate.getUTCDate();
+    const bjH = bjDate.getUTCHours();
+    const bjMin = bjDate.getUTCMinutes();
+
+    const lonDiffMin = (lon - 120) * 4;
+    const eotMin = calcEoTMinutes(bjY, bjM, bjD);
+    const totalTrueDiffMin = lonDiffMin + eotMin;
+
+    const trueMs = bjMs + Math.round(totalTrueDiffMin * 60000);
+    const trueDate = new Date(trueMs);
+
+    return {
+      bj: { y: bjY, m: bjM, d: bjD, h: bjH, min: bjMin },
+      trueSolar: {
+        y: trueDate.getUTCFullYear(),
+        m: trueDate.getUTCMonth() + 1,
+        d: trueDate.getUTCDate(),
+        h: trueDate.getUTCHours(),
+        min: trueDate.getUTCMinutes()
+      },
+      lonDiffMin,
+      eotMin,
+      totalTrueDiffMin
+    };
+  }
+
+  /* =========================================================================
+   * 七、底层静默核心引擎：精确五行权重、五类日主燥湿土旺衰与四维喜用诊断
+   * （仅在后台静默运行，严禁向界面输出任何底层比例或开发说明字样）
+   * ========================================================================= */
+  function analyzeFiveElementsAndBalance(pillars) {
+    const dg = pillars.day.gan;
+    const dw = STEM_WX[dg];
+    const mz = pillars.month.zhi;
+    const pArr = [
+      { key: 'year',  label: '年', ...pillars.year },
+      { key: 'month', label: '月', ...pillars.month },
+      { key: 'day',   label: '日', ...pillars.day },
+      { key: 'time',  label: '时', ...pillars.time }
+    ];
+    const allZhi = pArr.map(p => p.zhi);
+    const allGan = pArr.map(p => p.gan);
+
+    // 1. 支重干轻 84:16 静态权重
+    const branchWeights = [12, 42, 18, 12];
+    const stemWeights   = [4, 5, 3, 4];
+    const wxRaw = { '木': 0, '火': 0, '土': 0, '金': 0, '水': 0 };
+
+    let dryWet = 0;
+    let wetEarthCount = 0, dryEarthCount = 0;
+    let dryEarthPts = 0, wetEarthPts = 0;
+
+    pArr.forEach((p, idx) => {
+      const bw = branchWeights[idx];
+      wxRaw[STEM_WX[p.gan]] += stemWeights[idx];
+
+      const hiddens = BRANCH_HIDDEN[p.zhi];
+      let earthInP = 0;
+      hiddens.forEach(([hg, ratio]) => {
+        const val = bw * ratio;
+        wxRaw[STEM_WX[hg]] += val;
+        if (STEM_WX[hg] === '土') earthInP += val;
+      });
+
+      if (p.zhi === '未' || p.zhi === '戌') { dryEarthPts += earthInP; dryEarthCount++; dryWet += bw * 0.65; }
+      else if (p.zhi === '辰' || p.zhi === '丑') { wetEarthPts += earthInP; wetEarthCount++; dryWet -= bw * 0.55; }
+      else if (p.zhi === '巳' || p.zhi === '午') dryWet += bw * 0.9;
+      else if (p.zhi === '亥' || p.zhi === '子') dryWet -= bw * 0.9;
+      else if (p.zhi === '寅') dryWet += bw * 0.25;
+      else if (p.zhi === '申' || p.zhi === '酉') dryWet -= bw * 0.2;
+    });
+
+    allGan.forEach(g => {
+      if (g === '丙' || g === '丁') dryWet += 4;
+      if (g === '壬' || g === '癸') dryWet -= 4;
+    });
+
+    // 三合局汇聚加成
+    const zhiSet = new Set(allZhi);
+    const natalTriads = [];
+    if (zhiSet.has('寅') && zhiSet.has('午') && zhiSet.has('戌')) natalTriads.push({ name: '寅午戌三合火局', wx: '火' });
+    if (zhiSet.has('申') && zhiSet.has('子') && zhiSet.has('辰')) natalTriads.push({ name: '申子辰三合水局', wx: '水' });
+    if (zhiSet.has('巳') && zhiSet.has('酉') && zhiSet.has('丑')) natalTriads.push({ name: '巳酉丑三合金局', wx: '金' });
+    if (zhiSet.has('亥') && zhiSet.has('卯') && zhiSet.has('未')) natalTriads.push({ name: '亥卯未三合木局', wx: '木' });
+    natalTriads.forEach(t => { wxRaw[t.wx] += 10; });
+
+    const totalRaw = Object.values(wxRaw).reduce((a, b) => a + b, 0) || 100;
+    const wxPct = {};
+    WX_LIST.forEach(w => { wxPct[w] = Math.round((wxRaw[w] / totalRaw) * 1000) / 10; });
+
+    // 2. 五类日主燥湿土旺衰精确算法 + 月令临官/帝旺加成
+    const resWx = WX_BY[dw];
+    const outWx = WX_GEN[dw];
+    const weaWx = WX_KE[dw];
+    const offWx = WX_KE_BY[dw];
+
+    const isSummer = ['巳', '午', '未'].includes(mz);
+    const isWinter = ['亥', '子', '丑'].includes(mz);
+    const isSpring = ['寅', '卯', '辰'].includes(mz);
+    const monthCS  = getChangSheng(dg, mz);
+
+    let supportScore = ((wxRaw[dw] + wxRaw[resWx]) / totalRaw) * 100;
+
+    if (dw === '火') {
+      if (dryEarthPts > 0) supportScore += (dryEarthPts / totalRaw) * 100 * 0.52;
+      if (wetEarthPts > 0) supportScore -= (wetEarthPts / totalRaw) * 100 * 0.25;
+      if (monthCS === '临官' || monthCS === '帝旺') supportScore += 6.5;
+    } else if (dw === '水') {
+      if (wetEarthPts > 0) supportScore += (wetEarthPts / totalRaw) * 100 * 0.50;
+      if (dryEarthPts > 0) supportScore -= (dryEarthPts / totalRaw) * 100 * 0.28;
+      if (monthCS === '临官' || monthCS === '帝旺') supportScore += 6.0;
+    } else if (dw === '金') {
+      if (dryEarthPts > 0 && (isSummer || wxPct['火'] >= 24)) supportScore -= (dryEarthPts / totalRaw) * 100 * 0.45;
+      if (wetEarthPts > 0) supportScore += (wetEarthPts / totalRaw) * 100 * 0.25;
+      if (monthCS === '临官' || monthCS === '帝旺') supportScore += 5.5;
+    } else if (dw === '木') {
+      if (allZhi.includes('辰')) supportScore += 3.5;
+      if (monthCS === '临官' || monthCS === '帝旺') supportScore += 5.5;
+    } else if (dw === '土') {
+      if (isSummer && dryEarthPts > 0) supportScore += 4.5;
+      if (isWinter && wetEarthPts > 0) supportScore -= 3.0;
+    }
+
+    const supportRatio = Math.max(0, Math.min(100, supportScore));
+    let strengthLevel = '中和';
+    if (supportRatio < 36) strengthLevel = '偏弱';
+    else if (supportRatio < 45) strengthLevel = '中和偏弱';
+    else if (supportRatio < 52) strengthLevel = '中和';
+    else if (supportRatio < 62) strengthLevel = '中和偏强';
+    else strengthLevel = '偏强';
+    const isExtremeStrong = supportRatio >= 75;
+
+    // 3. 十神统计与格局判定
+    const godCount = {
+      '比肩':0,'劫财':0,'食神':0,'伤官':0,'正财':0,'偏财':0,'正官':0,'七杀':0,'正印':0,'偏印':0
+    };
+    [pillars.year.gan, pillars.month.gan, pillars.time.gan].forEach(g => {
+      godCount[getTenGod(dg, g)] += 1;
+    });
+    allZhi.forEach(z => {
+      BRANCH_HIDDEN[z].forEach(([hg, ratio]) => {
+        godCount[getTenGod(dg, hg)] += ratio;
+      });
+    });
+
+    const monthMainGod = getTenGod(dg, BRANCH_HIDDEN[mz][0][0]);
+    let gejuName = monthMainGod + '格';
+    if (monthCS === '临官') gejuName = '建禄格';
+    else if (STEM_YY[dg] === 1 && monthCS === '帝旺') gejuName = '羊刃格';
+
+    // 4. 精确成对地支刑冲穿扫描 & 原局病灶识别
+    const clashPairs = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = i + 1; j < 4; j++) {
+        const a = pArr[i].zhi, b = pArr[j].zhi;
+        const pairLbl = `${pArr[i].label}${pArr[j].label}${a}${b}`;
+        if (CHONG_MAP[a] === b) clashPairs.push(`${pairLbl}相冲`);
+        else if (HAI_MAP[a] === b) clashPairs.push(`${pairLbl}相穿`);
+        else if (hasBranchXing(a, b)) clashPairs.push(`${pairLbl}相刑`);
+      }
+    }
+
+    const hasJinMuFight = (wxPct['金'] >= 24 && wxPct['木'] >= 22) || (allZhi.includes('卯') && allZhi.includes('酉')) || (allZhi.includes('寅') && allZhi.includes('申'));
+    const hasShuiHuoFight = (wxPct['水'] >= 22 && wxPct['火'] >= 22) || (allZhi.includes('子') && allZhi.includes('午')) || (allZhi.includes('巳') && allZhi.includes('亥'));
+    const hasWaterDriftWood = (wxPct['水'] >= 32 && wxPct['木'] >= 24 && wxPct['土'] <= 12);
+
+    const natalIssues = [];
+    if (natalTriads.length) natalIssues.push(...natalTriads.map(t => `${t.name}（局部能量高度汇聚）`));
+    if (clashPairs.length) natalIssues.push(`原局自带地支动荡：${clashPairs.join('、')}`);
+    if ((wxPct['火'] + wxPct['土'] >= 54 || (isSummer && wxPct['火'] >= 28)) && wxPct['水'] <= 22) {
+      natalIssues.push('火土偏燥、水气受烤（急需润泽降温，切忌再叠燥火）');
+    }
+    if (wxPct['土'] >= 30 && wxPct['金'] <= 18) {
+      natalIssues.push('土厚偏重、金气易被埋压（重在疏土透气、忌盲目再加厚土）');
+    }
+    if (wxPct['水'] >= 34 && wxPct['火'] <= 14) {
+      natalIssues.push('水势偏寒、阳气偏弱（需暖局与疏通，防湿寒停滞）');
+    }
+    if (hasJinMuFight && wxPct['水'] <= 15) {
+      natalIssues.push('金木直接交战、缺少水气居中通关（易表现为僵持拉扯或筋骨敏感）');
+    }
+    if (hasWaterDriftWood) {
+      natalIssues.push('水多木漂、根基欠稳（需稳土扎根与暖阳照拂）');
+    }
+    if (natalIssues.length === 0) {
+      natalIssues.push('四柱五行分布与地支关系相对平和，无极端偏枯，重在顺应阶段节奏保持作息规律');
+    }
+
+    // 5. 四维动态喜用神分层决策树（单字五行确保与大运曲线完全联动）
+    const officialStemsCount = [pillars.year.gan, pillars.month.gan, pillars.time.gan].filter(g => STEM_WX[g] === offWx).length;
+    let primaryUseful = [];
+    let bufferUseful = [];
+    let avoidElements = [];
+
+    // ① 扶抑维度（联动原局占比，彻底消除与③病灶自相矛盾）
+    let fuyiText = '';
+    if (strengthLevel === '偏强' || strengthLevel === '中和偏强') {
+      const roleDesc = { [outWx]: `${outWx}（才华输出）`, [weaWx]: `${weaWx}（现实价值）`, [offWx]: `${offWx}（规则历练）` };
+      const heavyCandidates = [outWx, weaWx, offWx].filter(w => wxPct[w] >= 30);
+      const suitableList = [outWx, weaWx, offWx].filter(w => wxPct[w] < 30);
+      if (heavyCandidates.length > 0 && suitableList.length > 0) {
+        fuyiText = `日主「${dg}${dw}」属于【${strengthLevel}】格局，自身承载力与主见较足；原局「${heavyCandidates.map(w => roleDesc[w]).join('、')}」已较为厚重，无需再盲目叠加，更适合通过「${suitableList.map(w => roleDesc[w]).join('、')}」把充沛能量疏导转化为成果。`;
+      } else {
+        fuyiText = `日主「${dg}${dw}」属于【${strengthLevel}】格局，自身承载力与主见较足，适合通过「${outWx}（才华输出）、${weaWx}（现实价值）、${offWx}（规则历练）」把充沛能量转化为成果。`;
+      }
+    } else if (strengthLevel === '中和') {
+      fuyiText = `日主「${dg}${dw}」属于【中和】格局，精力底盘较为均衡、不走极端，顺应气候冷暖与大运节奏灵活微调即可。`;
+    } else {
+      fuyiText = `日主「${dg}${dw}」属于【${strengthLevel}】格局，感受力敏锐但单打独斗易耗神，维持内在精力与稳态需要「${resWx}（蓄能靠山）、${dw}（同频助力）」托底。`;
+    }
+
+    // ② 调候与统合方向（高优先级决策）
+    const tiaohouPriority = (isSummer || isWinter) ? '高优先级' : '常规辅助';
+    let tiaohouText = '';
+
+    if (isSummer) {
+      if (dw === '火') {
+        if (['偏强', '中和偏强', '中和'].includes(strengthLevel)) {
+          primaryUseful = ['水', '金'];
+          avoidElements = ['火'];
+          if (officialStemsCount >= 2) {
+            bufferUseful = ['木'];
+            tiaohouText = `生于炎夏（${mz}月）火旺土燥，调候第一需求为「水（清凉润局）」并喜「金（生发水源）」。由于天干官杀水气较显，压力偏大时可借「微木」疏土通关减压，但切忌盲目大补燥「火」。`;
+          } else {
+            tiaohouText = `生于炎夏（${mz}月）气候偏暖燥，与扶抑方向一致：主喜「水」调候润泽、「金」发水源，宜避开过旺燥「火」导致心浮气躁。`;
+          }
+        } else {
+          primaryUseful = ['木', '水'];
+          bufferUseful = ['土'];
+          avoidElements = ['火'];
+          tiaohouText = `炎夏火日主而外耗偏重：内在精力修复需「木」生扶，同时气候偏燥仍需「水」清润调和，切忌一刀切猛补燥火。`;
+        }
+      } else if (dw === '水' && ['偏强', '中和偏强'].includes(strengthLevel)) {
+        primaryUseful = ['木', '土'];
+        bufferUseful = ['火'];
+        avoidElements = ['水'];
+        tiaohouText = `虽生于炎夏（${mz}月），但原局水势汇聚已偏旺，重在借「木」顺泄、「土」稳固堤防，辅以温和「火」气暖局。`;
+      } else {
+        if (strengthLevel === '偏弱' || strengthLevel === '中和偏弱') {
+          primaryUseful = ['水'];
+          const helpers = [resWx, dw].filter(x => x !== '火' && x !== '水');
+          if (helpers.length) primaryUseful.push(helpers[0]);
+          if (helpers.length > 1) bufferUseful.push(helpers[1]);
+          avoidElements = ['火'];
+          tiaohouText = `生于炎夏（${mz}月），调候急需「水」降温润燥；同时因底气${strengthLevel}，内在蓄能兼需「${helpers.join('、') || resWx}」托底，外部降温与自身补能分场景并用。`;
+        } else {
+          const secondPick = (outWx === '火' || wxPct[outWx] >= 32) ? (weaWx === '火' ? '金' : weaWx) : outWx;
+          primaryUseful = ['水', secondPick].filter((v, i, a) => a.indexOf(v) === i);
+          avoidElements = ['火'];
+          tiaohouText = `生于炎夏（${mz}月）气候燥热，优先以「水」调候润局，辅以「${primaryUseful[1] || '金'}」疏通能量，避开燥火叠加上火。`;
+        }
+      }
+    } else if (isWinter) {
+      if (dw === '木' && ['偏强', '中和偏强'].includes(strengthLevel)) {
+        primaryUseful = ['火', '土'];
+        avoidElements = ['水'];
+        tiaohouText = `生于寒冬（${mz}月）且木势已旺，第一要务为「火（暖局泄秀）」并喜「土（培根蓄暖）」，忌再叠寒水导致滞涩。`;
+      } else if (strengthLevel === '偏弱' || strengthLevel === '中和偏弱') {
+        primaryUseful = ['火'];
+        const helpers = [resWx, dw].filter(x => x !== '水' && x !== '火');
+        if (helpers.length) primaryUseful.push(helpers[0]);
+        if (helpers.length > 1) bufferUseful.push(helpers[1]);
+        avoidElements = ['水'];
+        tiaohouText = `生于寒冬（${mz}月），调候第一要务是「火（暖局提阳气）」；兼顾底气${strengthLevel}，蓄能稳根需「${helpers.join('、') || resWx}」配合，避开寒水滞涩。`;
+      } else {
+        primaryUseful = ['火', '木'];
+        avoidElements = ['水'];
+        tiaohouText = `生于寒冬（${mz}月），全局偏寒湿，主喜「火」暖局照拂、兼喜「木」疏通生火，最忌再叠寒水导致停滞低沉。`;
+      }
+    } else {
+      if (strengthLevel === '偏强' || strengthLevel === '中和偏强') {
+        const candidates = [outWx, weaWx, offWx].filter(w => wxPct[w] < 34);
+        primaryUseful = (candidates.length >= 2 ? candidates : [outWx, weaWx, offWx]).slice(0, 2);
+        avoidElements = [dw, resWx];
+        tiaohouText = `生于${isSpring ? '春季生发' : '秋季清肃'}之时，气候相对适中。核心方向顺从疏导与平衡：优先用「${primaryUseful.join('、')}」把充沛精力转化为实际成果，避免同类过度堆积。`;
+      } else if (strengthLevel === '中和') {
+        const sortedAsc = [...WX_LIST].sort((a, b) => wxPct[a] - wxPct[b]);
+        primaryUseful = [sortedAsc[0], sortedAsc[1]];
+        avoidElements = wxPct[sortedAsc[4]] >= 34 ? [sortedAsc[4]] : [];
+        tiaohouText = `生于${isSpring ? '春季' : '秋季'}且原局中和，无极端寒燥偏枯，重在随阶段节奏微补「${primaryUseful.join('、')}」短板，保持起居均衡。`;
+      } else {
+        primaryUseful = [resWx, dw];
+        bufferUseful = [outWx];
+        avoidElements = [offWx];
+        tiaohouText = `生于${isSpring ? '春季' : '秋季'}而底气${strengthLevel}：稳住精力与安全感优先靠「${primaryUseful.join('、')}」托底，外部压力大时注意减少硬扛，借平台与规律作息蓄能。`;
+      }
+    }
+
+    // ③ 通关五行回写协同
+    if (hasJinMuFight && wxPct['水'] <= 15 && !primaryUseful.includes('水') && !avoidElements.includes('水') && !bufferUseful.includes('水')) {
+      bufferUseful.push('水');
+    }
+    if (hasWaterDriftWood && !primaryUseful.includes('土') && !avoidElements.includes('土') && !bufferUseful.includes('土')) {
+      bufferUseful.push('土');
+    }
+
+    // 去重并确保主向与慎叠互斥
+    primaryUseful = [...new Set(primaryUseful)];
+    bufferUseful  = [...new Set(bufferUseful)].filter(w => !primaryUseful.includes(w) && !avoidElements.includes(w));
+    avoidElements = [...new Set(avoidElements)].filter(w => !primaryUseful.includes(w));
+
+    // ④ 动态失效与破格校验
+    const sortedWx = WX_LIST.map(w => ({ wx: w, pct: wxPct[w] })).sort((a, b) => b.pct - a.pct);
+    const dominantWx = sortedWx[0];
+    const mainUseWx = primaryUseful[0];
+    const useHasRoot = pArr.some(p => BRANCH_HIDDEN[p.zhi].some(([hg]) => STEM_WX[hg] === mainUseWx));
+    const useStemsWeak = pArr.some(p => STEM_WX[p.gan] === mainUseWx && ['死', '绝', '墓', '病'].includes(getChangSheng(dg, p.zhi)));
+
+    let dynamicVerifyText = '';
+    if (dominantWx.pct >= 32 || natalTriads.length > 0) {
+      dynamicVerifyText += `• <strong>犯旺激怒预警：</strong>原局「${dominantWx.wx}」气占比偏高（${dominantWx.pct.toFixed(1)}%），在微弱流季若仅出现单薄五行硬冲旺神，容易引发短暂反克波动（如节奏突变、急躁上火），宜顺势疏导而非硬碰硬。<br>`;
+    } else {
+      dynamicVerifyText += `• <strong>动态顺逆校验：</strong>原局无极端单一五行霸盘，但仍需以十年大运和流年为主轴，不把单个短期波动误当成长周期拐点。<br>`;
+    }
+    dynamicVerifyText += useHasRoot && !useStemsWeak
+      ? `• <strong>根气与实效：</strong>核心调和元素「${mainUseWx}」在原局具备一定根气，岁运引动时较易转化为实在舒展的节奏；<br>`
+      : `• <strong>虚浮受绊提醒：</strong>核心调和元素「${mainUseWx}」在原局根气偏浅或受制，调养与状态回升常呈“先蓄力、后见效”的缓步节奏；<br>`;
+    dynamicVerifyText += `• <strong>忌神反用机制：</strong>遇到带冲合的年份未必皆凶——若恰好冲开闭锁的库位（辰戌丑未）或充当对立五行的通关桥梁，反而可能促成打破僵局的新转机。`;
+
+    // 寒暖燥湿基调与起居总纲（与调候方向 100% 一致）
+    let climateState = '寒暖适中';
+    let climateRegimen = '四季寒暖相对均衡，起居顺应节气增减衣物即可。';
+    if (isSummer || dryWet >= 24) {
+      climateState = dryWet >= 32 ? '偏温燥' : '略偏暖燥';
+      climateRegimen = '底色偏暖燥，宜多补清润水分、作息防熬夜助火，饮食减少辛辣焦烤。';
+    } else if (isWinter || dryWet <= -24) {
+      climateState = dryWet <= -32 ? '偏寒润' : '略偏清寒';
+      climateRegimen = '底色偏清寒，起居重在温煦护阳、腰腹足部保暖，少食生冷冰饮并多晒太阳。';
+    } else if (wetEarthCount >= 2 || (wxPct['土'] >= 30 && dryWet < 0)) {
+      climateState = '偏润湿';
+      climateRegimen = '底色略偏润湿，起居宜保持干爽通风、饮食清淡温热，坚持规律有氧出汗助运化。';
+    }
+
+    // 精确动态命名的地支信号
+    const zhiSignals = ZHI_RELATIONS_11
+      .filter(item => item.check(allZhi))
+      .map(item => ({ ...item, name: item.getName ? item.getName(allZhi) : item.name }));
+
+    const ctx = { wxPct, dryWet, godCount, wetEarthCount, dryEarthCount };
+    const matchedPatterns = PATTERN_LIB.filter(p => p.test(ctx)).slice(0, 3);
+
+    return {
+      dayGan: dg,
+      dayWx: dw,
+      gejuName,
+      wxRaw,
+      wxPct,
+      dryWet,
+      wetEarthCount,
+      dryEarthCount,
+      supportRatio,
+      strengthLevel,
+      isExtremeStrong,
+      climateState,
+      climateRegimen,
+      primaryUseful,
+      bufferUseful,
+      avoidElements,
+      favorable: primaryUseful,
+      unfavorable: avoidElements,
+      fuyiText,
+      tiaohouPriority,
+      tiaohouText,
+      natalIssues,
+      dynamicVerifyText,
+      clashPairs,
+      godCount,
+      zhiSignals,
+      matchedPatterns,
+      hasJinMuFight,
+      hasShuiHuoFight
+    };
+  }
+
+  /* =========================================================================
+   * 八、原局体质优劣分析生成（严格读取 primaryUseful 与寒暖基调，100% 自洽）
+   * ========================================================================= */
+  function buildConstitutionReport(dayPillarKey, balance) {
+    const dp = SIXTY_PILLARS[dayPillarKey] || SIXTY_PILLARS['甲子'];
+    const adv = [];
+    const sens = [];
+    const reg = [];
+
+    // 1. 先天体质优势
+    adv.push(dp.body);
+    if (balance.strengthLevel === '中和' || balance.strengthLevel === '中和偏强') {
+      adv.push('整体气血底盘较为匀称，日常只要作息不大幅紊乱，疲劳后的自我恢复速度较快。');
+    } else if (balance.strengthLevel === '偏强') {
+      adv.push('元神底气充沛、基础体能承载力较好，面对阶段性忙碌具备较强的抗扛能力。');
+    } else {
+      adv.push('感官与神经反应细腻敏锐，身体在出现轻度疲劳时能较早给出信号，便于及时调整保养。');
+    }
+    if (balance.matchedPatterns[0]) {
+      adv.push(balance.matchedPatterns[0].body);
+    }
+
+    // 2. 易耗敏感系统（大众化精细分流）
+    const isWetEarthStuffy = (balance.wetEarthCount >= 2 || (balance.wxPct['土'] >= 28 && balance.dryWet <= 0)) ||
+      (balance.zhiSignals.some(s => s.id === 'chou_wei' || s.id === 'chen_xu' || s.id === 'chou_xu_wei') && balance.wxPct['土'] >= 22);
+    const isFireWaterClash = balance.hasShuiHuoFight || balance.dryWet >= 26;
+    const isJinMuClash = balance.hasJinMuFight || balance.zhiSignals.some(s => s.id === 'mao_you' || s.id === 'yin_shen' || s.id === 'yin_si_shen');
+
+    if (isWetEarthStuffy) {
+      sens.push('脾胃运化与代谢节律：湿土偏重或土气引动时，容易出现消化偏缓、饭后胀闷或晨起沉重倦怠感。');
+    }
+    if (isFireWaterClash) {
+      sens.push('睡眠节律与咽喉润泽：暖燥偏盛或水火相激阶段，易出现入睡偏浅、思绪活跃、咽喉口腔偏干或情绪紧绷。');
+    }
+    if (isJinMuClash) {
+      sens.push('筋骨关节、口腔牙齿与呼吸系统：金木对峙时段需留意颈肩僵硬、换季气道敏感，运动或出行放缓步调防磕碰扭伤。');
+    }
+    if (balance.dryWet <= -24) {
+      sens.push('循环末梢与防寒保暖：清寒底色遇冷湿天气易觉手足微凉、代谢偏慢，切忌空调冷风直吹颈背与腹部。');
+    }
+    if (sens.length === 0) {
+      const weakest = [...WX_LIST].sort((a, b) => balance.wxPct[a] - balance.wxPct[b])[0];
+      const weakOrgMap = {
+        '木': '肝胆疏泄与眼目筋膜：长期伏案用眼或熬夜情绪郁结时较易感到眼干肩紧。',
+        '火': '循环活力与晚间安眠：冬春偏冷或过度操劳时易现精神偏倦、手足微凉。',
+        '土': '脾胃吸收与规律进餐：饮食不定时或思虑偏多时较易出现胃口波动。',
+        '金': '呼吸道耐受与皮肤保湿：秋冬干燥或空气质量波动时需加强润养防护。',
+        '水': '水分代谢与腰背精力：长期熬夜或久坐缺乏饮水时易觉精力恢复变慢。'
+      };
+      sens.push(weakOrgMap[weakest]);
+    }
+    if (balance.zhiSignals.length > 0 && sens.length < 3) {
+      sens.push(`原局含${balance.zhiSignals[0].name}信号，日常留意${balance.zhiSignals[0].focus}。`);
+    }
+
+    // 3. 长期起居调养总纲（严格与 primaryUseful / climateRegimen 同步）
+    reg.push(balance.climateRegimen);
+
+    const favLifestyle = {
+      '木': '日常亲近草木自然与晨间拉伸，保持情绪舒展与规律早睡（尽量 23 点前入睡）。',
+      '火': '适当晒晒上午暖阳，坚持温和的有氧慢跑或快走提振循环活力，饮食偏温热。',
+      '土': '三餐定时定量、细嚼慢咽，重视核心肌群与散步养护，给生活留出稳定有序的节律。',
+      '金': '重视深呼吸练习与有氧肺活量训练，居家环境保持清爽洁净与适宜湿度。',
+      '水': '保证每日足量温水摄入与高质量深睡，学会在高强度工作间隙主动降噪充电。'
+    };
+    const primaryStr = balance.primaryUseful.join('、');
+    reg.push(`结合命局平衡方向（喜${primaryStr}润济）：${favLifestyle[balance.primaryUseful[0]]}`);
+
+    if (isWetEarthStuffy) {
+      reg.push('饮食宜温润清淡、少甜腻冰饮，每周保持 2–3 次微微出汗的中等强度运动帮助代谢畅通。');
+    } else if (isFireWaterClash) {
+      reg.push('睡前 1 小时远离强光屏幕与刺激性信息，可配合温水泡脚或轻柔音乐安顿心神。');
+    } else if (isJinMuClash) {
+      reg.push('力量或球类运动前做好关节热身，养成定期常规科学检查与口腔护理的良好习惯。');
+    } else {
+      reg.push('顺应四季节气微调作息与膳食，把年度常规科学检查纳入固定日程，防微杜渐最为稳妥。');
+    }
+
+    return { adv, sens, reg };
+  }
+
+  /* =========================================================================
+   * 九、三步大运（30 年 120 季度）身体稳态曲线引擎
+   * 后台静默运行，由校准后的 primaryUseful / bufferUseful / avoidElements 驱动
+   * ========================================================================= */
+  const SEASONS = [
+    { q: 1, name: '春季', months: '2–4月', wx: '木', zhi: ['寅','卯'], mainZhi: '卯' },
+    { q: 2, name: '夏季', months: '5–7月', wx: '火', zhi: ['巳','午'], mainZhi: '午' },
+    { q: 3, name: '秋季', months: '8–10月', wx: '金', zhi: ['申','酉'], mainZhi: '酉' },
+    { q: 4, name: '冬季', months: '11–1月', wx: '水', zhi: ['亥','子'], mainZhi: '子' }
+  ];
+
+  function getYearGanZhi(year) {
+    const idx = (year - 4) % 60;
+    const safeIdx = idx < 0 ? idx + 60 : idx;
+    return { gan: STEMS[safeIdx % 10], zhi: BRANCHES[safeIdx % 12], gz: STEMS[safeIdx % 10] + BRANCHES[safeIdx % 12] };
+  }
+
+  function classifyScore(score) {
+    if (score >= 8.3) return { level: '十年峰值留意', code: 'peak', color: '#A64B3C', bg: '#FBEFED' };
+    if (score >= 6.8) return { level: '高敏波动', code: 'high', color: '#A97136', bg: '#FCF5EA' };
+    if (score >= 5.0) return { level: '慢性消耗', code: 'mid', color: '#2F4F5F', bg: '#EBF2F5' };
+    return { level: '平稳常态', code: 'calm', color: '#3B6E5C', bg: '#EAF4EF' };
+  }
+
+  function buildThreeDayunCurves(pillars, threePalaces, balance, dayunList, currentYear) {
+    const validDayuns = dayunList.filter(d => d.gz && d.gz.length === 2);
+    let startIdx = validDayuns.findIndex(d => currentYear >= d.startYear && currentYear <= d.endYear);
+    if (startIdx === -1) {
+      if (validDayuns.length > 0 && currentYear < validDayuns[0].startYear) startIdx = 0;
+      else startIdx = Math.max(0, validDayuns.length - 3);
+    }
+    if (startIdx > validDayuns.length - 3) startIdx = Math.max(0, validDayuns.length - 3);
+    const targetDayuns = validDayuns.slice(startIdx, startIdx + 3);
+
+    const origZhis = [pillars.year.zhi, pillars.month.zhi, pillars.day.zhi, pillars.time.zhi];
+    const palaceZhis = [threePalaces.taiYuan[1], threePalaces.mingGong[1], threePalaces.shenGong[1]].filter(Boolean);
+
+    const maxPct = Math.max(...Object.values(balance.wxPct));
+    const minPct = Math.min(...Object.values(balance.wxPct));
+    const natalImbalance = Math.min(1.2, ((maxPct - minPct) / 60) * 0.75 + Math.min(0.45, balance.zhiSignals.length * 0.16));
+
+    const favList = balance.primaryUseful || [];
+    const bufList = balance.bufferUseful || [];
+    const avoidList = balance.avoidElements || [];
+    const stageLabels = ['当前大运', '下步大运', '再下步大运'];
+
+    return targetDayuns.map((dy, dyIdx) => {
+      const dyGan = dy.gz[0], dyZhi = dy.gz[1];
+      const dyGanWx = STEM_WX[dyGan], dyZhiWx = BRANCH_WX[dyZhi];
+
+      /* 宏观层（60–65%）：原局底色 + 当前十年大运定基准水位 */
+      let macroRaw = 3.85 + natalImbalance;
+
+      if (avoidList.includes(dyZhiWx)) macroRaw += 0.95;
+      else if (favList.includes(dyZhiWx)) macroRaw -= 0.45;
+      else if (bufList.includes(dyZhiWx)) macroRaw -= 0.18;
+
+      if (avoidList.includes(dyGanWx)) macroRaw += 0.45;
+      else if (favList.includes(dyGanWx)) macroRaw -= 0.25;
+
+      let dyChongOrig = 0, dyXingOrig = 0, dyHaiOrig = 0;
+      origZhis.forEach((oz, idx) => {
+        const wFactor = (idx === 1 || idx === 2) ? 1.25 : 0.85;
+        if (CHONG_MAP[dyZhi] === oz) dyChongOrig += wFactor;
+        if (hasBranchXing(dyZhi, oz)) dyXingOrig += wFactor * 0.7;
+        if (HAI_MAP[dyZhi] === oz) dyHaiOrig += wFactor * 0.55;
+      });
+      macroRaw += Math.min(1.55, dyChongOrig * 0.65 + dyXingOrig * 0.42 + dyHaiOrig * 0.35);
+
+      if (balance.dryWet >= 24 && ['巳','午','未','戌'].includes(dyZhi)) macroRaw += 0.45;
+      if (balance.dryWet <= -24 && ['亥','子','丑','辰'].includes(dyZhi)) macroRaw += 0.45;
+      if (balance.wetEarthCount >= 2 && ['辰','丑'].includes(dyZhi)) macroRaw += 0.35;
+
+      const macroBase = Math.max(3.55, Math.min(6.35, macroRaw));
+
+      const points = [];
+      for (let offset = 0; offset < 10; offset++) {
+        const year = dy.startYear + offset;
+        const age = dy.startAge + offset;
+        const yn = getYearGanZhi(year);
+        const yGanWx = STEM_WX[yn.gan];
+        const yZhiWx = BRANCH_WX[yn.zhi];
+
+        /* 中观层（25%）：流年干支冲刑 + 胎元/命宫/身宫共振 */
+        let mesoDelta = 0;
+        let yearClashType = '';
+
+        if (avoidList.includes(yZhiWx)) mesoDelta += 0.62;
+        else if (favList.includes(yZhiWx)) mesoDelta -= 0.25;
+        if (avoidList.includes(yGanWx)) mesoDelta += 0.28;
+        else if (favList.includes(yGanWx)) mesoDelta -= 0.12;
+
+        let chongHits = 0, xingHits = 0, haiHits = 0;
+        origZhis.forEach((oz, idx) => {
+          const imp = (idx === 1 || idx === 2) ? 1.2 : 0.85;
+          if (CHONG_MAP[yn.zhi] === oz) chongHits += imp;
+          if (hasBranchXing(yn.zhi, oz)) xingHits += imp * 0.72;
+          if (HAI_MAP[yn.zhi] === oz) haiHits += imp * 0.52;
+        });
+
+        const suiYunChong = CHONG_MAP[yn.zhi] === dyZhi;
+        const suiYunSame = yn.gz === dy.gz;
+        if (suiYunChong) chongHits += 1.05;
+        else if (suiYunSame) mesoDelta += 0.65;
+
+        let palaceTrigger = 0;
+        palaceZhis.forEach(pz => {
+          if (CHONG_MAP[yn.zhi] === pz) palaceTrigger += 0.42;
+          else if (hasBranchXing(yn.zhi, pz)) palaceTrigger += 0.24;
+        });
+        if (palaceTrigger > 0) mesoDelta += Math.min(0.85, palaceTrigger);
+
+        mesoDelta += Math.min(1.65, chongHits * 0.62 + xingHits * 0.36 + haiHits * 0.28);
+
+        const isYearEarthWet = (['辰','丑'].includes(yn.zhi) && (balance.wetEarthCount >= 1 || balance.wxPct['土'] >= 24)) ||
+          (['辰','戌','丑','未'].includes(yn.zhi) && (chongHits > 0 || haiHits > 0 || xingHits > 0));
+        const isYearFireWater = (['子','午','巳','亥'].includes(yn.zhi) && (chongHits > 0 || balance.dryWet >= 20 || dyZhiWx === '火'));
+        const isYearJinMu = (['寅','卯','申','酉'].includes(yn.zhi) && (chongHits > 0 || xingHits > 0 || balance.hasJinMuFight));
+
+        if (isYearJinMu) yearClashType = 'jinmu';
+        else if (isYearFireWater) yearClashType = 'firewater';
+        else if (isYearEarthWet) yearClashType = 'wetearth';
+
+        // 当期主导极旺五行（用于犯旺激怒检测）
+        const periodWxPower = { '木': balance.wxPct['木'], '火': balance.wxPct['火'], '土': balance.wxPct['土'], '金': balance.wxPct['金'], '水': balance.wxPct['水'] };
+        periodWxPower[dyZhiWx] += 18;
+        periodWxPower[dyGanWx] += 8;
+        periodWxPower[yZhiWx] += 15;
+        periodWxPower[yGanWx] += 7;
+        const dominantPeriodWx = [...WX_LIST].sort((a, b) => periodWxPower[b] - periodWxPower[a])[0];
+        const dominantPower = periodWxPower[dominantPeriodWx];
+
+        mesoDelta = Math.max(-0.85, Math.min(2.35, mesoDelta));
+
+        /* 微观层（10–15%）：四季五行开关 + 犯旺激怒反向抬升修正 */
+        SEASONS.forEach((s) => {
+          let microDelta = 0;
+          let fanWangTriggered = false;
+          let seasonChongOrig = false;
+
+          const chongOrigCount = origZhis.filter(oz => s.zhi.some(sz => CHONG_MAP[sz] === oz)).length;
+          if (chongOrigCount > 0) seasonChongOrig = true;
+
+          const isCounterToDominant = (WX_KE[s.wx] === dominantPeriodWx) || (WX_KE[dominantPeriodWx] === s.wx);
+          const seasonWeakInNatal = balance.wxPct[s.wx] <= 22;
+
+          if (dominantPower >= 52 && isCounterToDominant && (seasonChongOrig || seasonWeakInNatal)) {
+            fanWangTriggered = true;
+            microDelta += 0.72 + (chongOrigCount > 0 ? 0.36 : 0.14);
+          } else {
+            if (avoidList.includes(s.wx)) microDelta += 0.36;
+            else if (favList.includes(s.wx)) microDelta -= (seasonChongOrig ? -0.18 : 0.28);
+
+            if (seasonChongOrig) microDelta += 0.32;
+            if (balance.dryWet >= 24 && s.wx === '火') microDelta += 0.25;
+            if (balance.dryWet <= -24 && s.wx === '水') microDelta += 0.25;
+          }
+
+          let rawTotal = macroBase + mesoDelta + microDelta;
+
+          let finalScore;
+          if (rawTotal <= 4.8) {
+            finalScore = Math.max(3.0, rawTotal);
+          } else if (rawTotal <= 7.8) {
+            finalScore = rawTotal;
+          } else {
+            finalScore = 7.8 + 1.55 * Math.tanh((rawTotal - 7.8) / 2.1);
+          }
+          finalScore = Math.round(Math.max(3.0, Math.min(9.3, finalScore)) * 10) / 10;
+
+          const status = classifyScore(finalScore);
+          const detail = buildQuarterDetail({
+            year, age, yn, dy, season: s, score: finalScore, status,
+            balance, fanWangTriggered, seasonChongOrig,
+            yearClashType, dominantPeriodWx, chongHits, xingHits, haiHits, suiYunChong, palaceTrigger
+          });
+
+          points.push({
+            index: points.length,
+            year,
+            age,
+            yearGz: yn.gz,
+            season: s,
+            score: finalScore,
+            status,
+            fanWangTriggered,
+            detail
+          });
+        });
+      }
+
+      const sortedPts = [...points].sort((a, b) => b.score - a.score);
+      const peakPoint = sortedPts[0];
+      const secondPeak = sortedPts.find(p => Math.abs(p.index - peakPoint.index) >= 2) || sortedPts[1];
+      const avgScore = Math.round((points.reduce((acc, p) => acc + p.score, 0) / points.length) * 10) / 10;
+
+      let dyTone = '';
+      if (avgScore >= 6.4) {
+        dyTone = '这十年整体处于节奏较紧凑、易现阶段性波动的周期，日常更宜把“稳作息、防过劳、规律常规检查”当作固定主线。';
+      } else if (avgScore >= 5.2) {
+        dyTone = '这十年整体属于平中有波、以慢性消耗为主的阶段，多数季度可平稳度过，只需提前留意几个高敏与峰值窗口。';
+      } else {
+        dyTone = '这十年整体底色相对舒展平稳，仅在个别季节交替或冲刑年份出现轻度起伏，很适合趁势打牢体质基础。';
+      }
+
+      return {
+        stageTitle: stageLabels[dyIdx] || `第${dyIdx + 1}步大运`,
+        gz: dy.gz,
+        startYear: dy.startYear,
+        endYear: dy.endYear,
+        startAge: dy.startAge,
+        endAge: dy.endAge,
+        avgScore,
+        dyTone,
+        points,
+        peakPoint,
+        secondPeak
+      };
+    });
+  }
+
+  /* 季度详析文案生成器（温和实用、精细分流、理性正向） */
+  function buildQuarterDetail(p) {
+    const { year, age, yn, dy, season, score, balance, fanWangTriggered, yearClashType, dominantPeriodWx, chongHits, xingHits, haiHits, suiYunChong, palaceTrigger } = p;
+
+    let reason = '';
+    if (fanWangTriggered) {
+      reason = `${year}年${season.name}（${season.months}），当季${season.wx}气与阶段内偏旺的${dominantPeriodWx}气正面交锋，形成明显的节律激荡，容易出现短暂的作息紊乱或应激疲劳。`;
+    } else if (score >= 8.3) {
+      reason = `${year}年（${yn.gz}年）与${dy.gz}大运叠加${season.name}气候引动，是这十年里能量起伏最集中的窗口，身心对外界压力和劳累的敏感度显著上升。`;
+    } else if (score >= 6.8) {
+      const extra = suiYunChong ? '岁运节奏变化较快，' : (palaceTrigger > 0 ? '内在节律共振偏强，' : '');
+      reason = `${year}年${season.name}${extra}受${yn.gz}流年与季节交替叠加影响，处于高敏波动期，连续熬夜或情绪急躁时容易感到疲惫起伏。`;
+    } else if (score >= 5.0) {
+      reason = `${year}年${season.name}整体不算剧烈，但存在一定的慢性精力消耗倾向，忙碌阶段容易觉得恢复偏慢或隐隐乏力。`;
+    } else {
+      reason = `${year}年${season.name}气机流转相对顺畅平和，没有明显激荡干扰，属于安心积累体力与舒展身心的平稳窗口。`;
+    }
+
+    let focusArea = '';
+    let travelTip = '';
+    let careTip = '';
+    let activeYingXiang = '';
+
+    const isJinMuMode = (yearClashType === 'jinmu') ||
+      (fanWangTriggered && ((season.wx === '金' && dominantPeriodWx === '木') || (season.wx === '木' && dominantPeriodWx === '金'))) ||
+      (season.wx === '金' && balance.hasJinMuFight);
+
+    const isFireWaterMode = (yearClashType === 'firewater') ||
+      (fanWangTriggered && ((season.wx === '水' && dominantPeriodWx === '火') || (season.wx === '火' && dominantPeriodWx === '水'))) ||
+      (season.wx === '火' && balance.dryWet >= 20);
+
+    const isWetEarthMode = (yearClashType === 'wetearth') ||
+      (balance.wetEarthCount >= 2 && (season.wx === '土' || season.wx === '水' || haiHits > 0));
+
+    if (isJinMuMode) {
+      focusArea = '口腔牙齿、筋骨关节、颈肩肌肉及呼吸道耐受度';
+      travelTip = score >= 6.8
+        ? '外出通勤、驾车或运动时刻意放慢半拍，上下楼梯与搬运重物留意手腕脚踝防磕碰扭伤；换季风大时护好口鼻颈部。'
+        : '日常锻炼前留出 5–10 分钟充分热身，居家与出行保持从容不赶急。';
+      careTip = '饮食减少过硬辛辣食物刺激口腔与气道，工作间隙多做扩胸与颈肩拉伸，保持室内空气润泽。';
+      if (score >= 6.8) {
+        activeYingXiang = '正向养护提示：若本就有计划安排年度常规科学检查、口腔洁治护理或肩颈舒缓理疗，这类主动、规范的日常保养本身就是非常良性的节律顺应，请安心配合专业建议。';
+      }
+    } else if (isFireWaterMode) {
+      focusArea = '睡眠深浅、作息节律、咽喉口腔润泽与情绪舒缓';
+      travelTip = score >= 6.8
+        ? '长途差旅或日程密集时提前预留睡眠缓冲，避免连轴熬夜后疲劳奔波或情绪急躁。'
+        : '顺应昼夜节律安排外出与运动，傍晚后逐步降低活动强度。';
+      careTip = '重点做好早睡滋阴与情绪降噪：每日足量温水、清润汤饮，睡前远离高刺激屏幕内容，减少辛辣煎炸与晚间浓茶咖啡。';
+      if (score >= 6.8 && (chongHits > 0 || xingHits > 0)) {
+        activeYingXiang = '正向养护提示：此阶段可顺势安排一次常规年度科学检查或睡眠作息梳理，用清晰可控的日常节奏管理替代无谓焦虑，从容度过波动期。';
+      }
+    } else if (isWetEarthMode) {
+      focusArea = '消化运化节律、脾胃胀闷感、代谢速度及皮肤清爽度';
+      travelTip = score >= 6.8
+        ? '出差或聚餐增多时尤为注意饮食清淡与冷热节制，阴雨潮湿天气做好防滑与关节保暖。'
+        : '饭后适度缓步走动 15 分钟，比久坐不动更能提振消化与精神。';
+      careTip = '以温润易消化膳食为主，减少生冷冰饮、甜腻与夜宵负担；每周安排 2–3 次快走或温和有氧微微出汗，帮助代谢顺畅。';
+      if (score >= 6.8 && (chongHits > 0 || xingHits > 0)) {
+        activeYingXiang = '正向养护提示：若近期有常规科学检查或膳食作息调整计划，顺势落实检查与营养梳理是极佳的良性节律养护方式。';
+      }
+    } else {
+      const seasonCareMap = {
+        '木': { f: '肝胆疏泄、眼目疲劳与情绪舒展', t: '春季风温多变，外出添减衣物防受风，踏青徒步量力而行。', c: '尽量 23 点前入睡养肝，减少长时间紧盯屏幕，多吃应季青蔬助生发。' },
+        '火': { f: '心神安宁、体力消耗与水分补给', t: '户外活动避开正午酷暑时段，注意防晒补水，切忌大汗后直吹冷风。', c: '午间可小憩 20 分钟养心神，饮食清淡补水，避免冷饮过量伤脾胃。' },
+        '金': { f: '呼吸道保湿、皮肤干燥与换季耐受', t: '秋凉早晚温差大，早出晚归带件薄外套，慢跑骑行注意呼吸保暖。', c: '多喝温水及梨汤银耳等清润食物，规律深呼吸拉伸放松肩背。' },
+        '水': { f: '腰腹保暖、循环活力与精力储备', t: '冬日路面及晨间偏冷，出行注意足部与颈部防寒，避免清晨过猛运动。', c: '早卧晚起顺应收藏，饮食温热滋养，睡前温水泡脚有助于深度睡眠。' }
+      };
+      const sc = seasonCareMap[season.wx];
+      focusArea = sc.f;
+      travelTip = sc.t;
+      careTip = sc.c;
+      if (score >= 6.8 && (chongHits > 0 || xingHits > 0)) {
+        activeYingXiang = '正向养护提示：高敏窗口适合主动安排常规检查、口腔日常护理或肩颈舒缓拉伸，以积极有序的生活习惯平稳衔接节律变化。';
+      }
+    }
+
+    return {
+      title: `${year}年（${yn.gz}年 · 虚岁约${age}岁）${season.name}（${season.months}）`,
+      reason,
+      focusArea,
+      travelTip,
+      careTip,
+      activeYingXiang
+    };
+  }
+
+  /* =========================================================================
+   * 十、交互式 SVG 折线面积图渲染（padL=66 且首点内缩，杜绝文字重叠）
+   * ========================================================================= */
+  function renderDayunChartSVG(dyData, moduleIdx, selectedIdx) {
+    const W = 960, H = 285;
+    const padL = 66, padR = 28, padT = 38, padB = 56;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const xStart = padL + 18;
+    const xEnd = W - padR - 14;
+    const stepX = (xEnd - xStart) / 39;
+
+    const yOf = (val) => {
+      const clamped = Math.max(1, Math.min(10, val));
+      return padT + ((10 - clamped) / 9) * plotH;
+    };
+
+    const pts = dyData.points.map((p, i) => ({
+      ...p,
+      cx: Math.round((xStart + i * stepX) * 10) / 10,
+      cy: Math.round(yOf(p.score) * 10) / 10
+    }));
+
+    let lineD = `M ${pts[0].cx} ${pts[0].cy}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1], cur = pts[i];
+      const midX = (prev.cx + cur.cx) / 2;
+      lineD += ` C ${midX} ${prev.cy}, ${midX} ${cur.cy}, ${cur.cx} ${cur.cy}`;
+    }
+    const baseY = yOf(1);
+    const areaD = `${lineD} L ${pts[pts.length - 1].cx} ${baseY} L ${pts[0].cx} ${baseY} Z`;
+
+    const y83 = yOf(8.3), y68 = yOf(6.8), y50 = yOf(5.0), y10 = yOf(10);
+    const yTicks = [10, 8, 6, 4, 2];
+
+    let gridLines = `
+      <rect x="${padL}" y="${y10}" width="${plotW}" height="${y83 - y10}" fill="#A64B3C" opacity="0.045" />
+      <rect x="${padL}" y="${y83}" width="${plotW}" height="${y68 - y83}" fill="#A97136" opacity="0.045" />
+      <rect x="${padL}" y="${y68}" width="${plotW}" height="${y50 - y68}" fill="#2F4F5F" opacity="0.035" />
+      <rect x="${padL}" y="${y50}" width="${plotW}" height="${baseY - y50}" fill="#3B6E5C" opacity="0.03" />
+    `;
+
+    yTicks.forEach(t => {
+      const yy = yOf(t);
+      gridLines += `
+        <line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#E5DEC9" stroke-width="1" stroke-dasharray="${t === 10 ? '' : '4 4'}" />
+        <text x="44" y="${yy + 4}" text-anchor="end" fill="#7A717D" font-size="11" font-family="Inter, sans-serif">${t}</text>
+      `;
+    });
+
+    gridLines += `
+      <line x1="${padL}" y1="${y83}" x2="${W - padR}" y2="${y83}" stroke="#A64B3C" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 3" />
+      <line x1="${padL}" y1="${y68}" x2="${W - padR}" y2="${y68}" stroke="#A97136" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 3" />
+    `;
+
+    let xAxisMarkup = '';
+    for (let yrIdx = 0; yrIdx < 10; yrIdx++) {
+      const q0 = pts[yrIdx * 4];
+      const qMidX = (pts[yrIdx * 4].cx + pts[yrIdx * 4 + 3].cx) / 2;
+      if (yrIdx > 0) {
+        const divX = (pts[yrIdx * 4 - 1].cx + q0.cx) / 2;
+        xAxisMarkup += `<line x1="${divX}" y1="${padT}" x2="${divX}" y2="${baseY}" stroke="#ECE6DA" stroke-width="1" />`;
+      }
+      xAxisMarkup += `
+        <text x="${qMidX}" y="${baseY + 20}" text-anchor="middle" fill="#2C272E" font-size="11.5" font-weight="500" font-family="Inter, sans-serif">${q0.year}</text>
+        <text x="${qMidX}" y="${baseY + 36}" text-anchor="middle" fill="#7A717D" font-size="10.5" font-family="Noto Serif SC, serif">${q0.yearGz}</text>
+      `;
+    }
+
+    let nodesMarkup = '';
+    const peakIdx = dyData.peakPoint.index;
+    const secondIdx = dyData.secondPeak ? dyData.secondPeak.index : -1;
+
+    pts.forEach((pt) => {
+      const isSelected = pt.index === selectedIdx;
+      const isPeak = pt.index === peakIdx;
+      const isSecond = pt.index === secondIdx;
+      const dotColor = pt.status.color;
+      const r = isSelected ? 6.5 : (isPeak ? 5.5 : (isSecond ? 4.8 : 3.6));
+
+      if (isSelected) {
+        nodesMarkup += `<circle cx="${pt.cx}" cy="${pt.cy}" r="11" fill="${dotColor}" opacity="0.18" />`;
+      } else if (isPeak) {
+        nodesMarkup += `<circle cx="${pt.cx}" cy="${pt.cy}" r="9.5" fill="#A64B3C" opacity="0.14" />`;
+      }
+
+      nodesMarkup += `
+        <circle class="svg-node" data-mod="${moduleIdx}" data-idx="${pt.index}"
+          cx="${pt.cx}" cy="${pt.cy}" r="${r}"
+          fill="${isSelected ? '#FFFFFF' : dotColor}"
+          stroke="${dotColor}" stroke-width="${isSelected ? 3 : 1.5}" />
+      `;
+
+      if (isPeak || isSecond) {
+        const tagText = isPeak ? `峰值 ${pt.score.toFixed(1)}` : `次高 ${pt.score.toFixed(1)}`;
+        const boxW = 58;
+        let lx = pt.cx;
+        if (lx - boxW / 2 < padL + 4) lx = padL + 4 + boxW / 2;
+        if (lx + boxW / 2 > W - padR - 2) lx = W - padR - 2 - boxW / 2;
+        const ly = Math.max(18, pt.cy - 16);
+        const tagFill = isPeak ? '#A64B3C' : '#4A3556';
+        nodesMarkup += `
+          <g class="pointer-events-none">
+            <rect x="${lx - boxW / 2}" y="${ly - 12}" width="${boxW}" height="17" rx="8.5" fill="${tagFill}" />
+            <text x="${lx}" y="${ly}" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="600" font-family="Inter, sans-serif">${tagText}</text>
+          </g>
+        `;
+      }
+    });
+
+    const gradId = `areaGrad_${moduleIdx}`;
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none" role="img" aria-label="${dyData.stageTitle}身体稳态曲线">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4A3556" stop-opacity="0.22" />
+            <stop offset="65%" stop-color="#2F4F5F" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#2F4F5F" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        ${xAxisMarkup}
+        <path d="${areaD}" fill="url(#${gradId})" />
+        <path d="${lineD}" fill="none" stroke="#4A3556" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        ${nodesMarkup}
+      </svg>
+    `;
+  }
+
+  /* =========================================================================
+   * 十一、页面状态管理、DOM 渲染与实用功能（清空 / 复制简报 / 保存长图）
+   * ========================================================================= */
+  let currentReportState = null;
+
+  const els = {
+    year: document.getElementById('birthYear'),
+    month: document.getElementById('birthMonth'),
+    day: document.getElementById('birthDay'),
+    hour: document.getElementById('birthHour'),
+    minute: document.getElementById('birthMinute'),
+    citySearch: document.getElementById('citySearch'),
+    cityDropdown: document.getElementById('cityDropdown'),
+    selectedCityLon: document.getElementById('selectedCityLon'),
+    selectedCityName: document.getElementById('selectedCityName'),
+    manualLonToggle: document.getElementById('manualLonToggle'),
+    citySelectWrap: document.getElementById('citySelectWrap'),
+    manualLonWrap: document.getElementById('manualLonWrap'),
+    manualLonInput: document.getElementById('manualLonInput'),
+    dstNoticeBox: document.getElementById('dstNoticeBox'),
+    dstNoticeText: document.getElementById('dstNoticeText'),
+    dstAdjustCheck: document.getElementById('dstAdjustCheck'),
+    formError: document.getElementById('formError'),
+    form: document.getElementById('baziForm'),
+    resultSection: document.getElementById('resultSection'),
+    topCopyBtn: document.getElementById('topCopyBtn'),
+    topSaveBtn: document.getElementById('topSaveBtn'),
+    toastBox: document.getElementById('toastBox'),
+    toastInner: document.getElementById('toastInner')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toastInner.textContent = msg;
+    els.toastBox.classList.remove('opacity-0');
+    els.toastBox.classList.add('opacity-100');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toastBox.classList.remove('opacity-100');
+      els.toastBox.classList.add('opacity-0');
+    }, 2600);
+  }
+
+  /* 初始化下拉选项（保持完全空白未选，零预设） */
+  function initFormOptions() {
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = String(m);
+      opt.textContent = `${m} 月`;
+      els.month.appendChild(opt);
+    }
+    updateDayOptions();
+    for (let h = 0; h <= 23; h++) {
+      const opt = document.createElement('option');
+      opt.value = String(h);
+      opt.textContent = `${String(h).padStart(2, '0')} 时`;
+      els.hour.appendChild(opt);
+    }
+    for (let min = 0; min <= 59; min++) {
+      const opt = document.createElement('option');
+      opt.value = String(min);
+      opt.textContent = `${String(min).padStart(2, '0')} 分`;
+      els.minute.appendChild(opt);
+    }
+  }
+
+  function updateDayOptions() {
+    const y = parseInt(els.year.value, 10);
+    const m = parseInt(els.month.value, 10);
+    const prevDay = els.day.value;
+    const maxDay = (y && m) ? new Date(y, m, 0).getDate() : 31;
+    els.day.innerHTML = '<option value="">请选择</option>';
+    for (let d = 1; d <= maxDay; d++) {
+      const opt = document.createElement('option');
+      opt.value = String(d);
+      opt.textContent = `${d} 日`;
+      els.day.appendChild(opt);
+    }
+    if (prevDay && parseInt(prevDay, 10) <= maxDay) {
+      els.day.value = prevDay;
+    }
+  }
+
+  /* 实时检测 1986–1991 历史夏令时（命中时默认勾选校正开关） */
+  let wasDstVisible = false;
+  function checkAndShowDST() {
+    const y = parseInt(els.year.value, 10);
+    const m = parseInt(els.month.value, 10);
+    const d = parseInt(els.day.value, 10);
+    if (!y || !m || !d) {
+      els.dstNoticeBox.classList.add('hidden');
+      wasDstVisible = false;
+      return;
+    }
+    const hit = checkChinaDST(y, m, d);
+    if (hit) {
+      els.dstNoticeText.textContent = `您输入的公历日期处于中国历史夏令时区间（${hit.label}），当时全国时钟拨快 1 小时。建议保持右侧校正开启，以还原标准北京时间。`;
+      if (!wasDstVisible) {
+        els.dstAdjustCheck.checked = true;
+      }
+      els.dstNoticeBox.classList.remove('hidden');
+      wasDstVisible = true;
+    } else {
+      els.dstNoticeBox.classList.add('hidden');
+      wasDstVisible = false;
+    }
+  }
+
+  /* 城市实时模糊搜索下拉 */
+  function renderCityDropdown(keyword) {
+    const kw = (keyword || '').trim().toLowerCase();
+    const list = kw
+      ? CITIES_60.filter(([c, p]) => c.toLowerCase().includes(kw) || p.toLowerCase().includes(kw))
+      : CITIES_60;
+    if (list.length === 0) {
+      els.cityDropdown.innerHTML = '<div class="px-4 py-3 text-xs text-muted">未匹配到城市，请勾选右上方“手动输入经度”作为兜底。</div>';
+    } else {
+      els.cityDropdown.innerHTML = list.map(([c, p, lon]) => `
+        <button type="button" data-city="${c}" data-prov="${p}" data-lon="${lon}"
+          class="w-full text-left px-4 py-2.5 hover:bg-plum-soft/70 flex items-center justify-between text-sm transition">
+          <span><span class="font-medium text-ink">${c}</span> <span class="text-xs text-muted ml-1">${p}</span></span>
+          <span class="text-xs text-tealink font-mono">E ${lon.toFixed(2)}°</span>
+        </button>
+      `).join('');
+    }
+    els.cityDropdown.classList.remove('hidden');
+  }
+
+  /* 执行完整排盘与渲染 */
+  function runAnalysis(e) {
+    e.preventDefault();
+    els.formError.classList.add('hidden');
+
+    if (typeof Solar === 'undefined') {
+      document.getElementById('cdnErrorBanner').classList.remove('hidden');
+      return;
+    }
+
+    const y = parseInt(els.year.value, 10);
+    const m = parseInt(els.month.value, 10);
+    const d = parseInt(els.day.value, 10);
+    const h = els.hour.value === '' ? NaN : parseInt(els.hour.value, 10);
+    const min = els.minute.value === '' ? NaN : parseInt(els.minute.value, 10);
+    const genderRadio = document.querySelector('input[name="gender"]:checked');
+    const isManualLon = els.manualLonToggle.checked;
+
+    const errors = [];
+    if (!y || y < 1900 || y > 2099) errors.push('请填写 1900–2099 之间的有效公历出生年份');
+    if (!m) errors.push('请选择出生月份');
+    if (!d) errors.push('请选择出生日期');
+    if (Number.isNaN(h)) errors.push('请选择出生小时');
+    if (Number.isNaN(min)) errors.push('请选择出生分钟');
+    if (!genderRadio) errors.push('请选择性别（乾造/坤造）');
+
+    let lon = NaN;
+    let cityLabel = '';
+    if (isManualLon) {
+      lon = parseFloat(els.manualLonInput.value);
+      if (Number.isNaN(lon) || lon < 73 || lon > 136) {
+        errors.push('请输入有效的中国区域东经度数（73.00–136.00）');
+      } else {
+        cityLabel = `自定义经度（东经 ${lon.toFixed(2)}°）`;
+      }
+    } else {
+      if (!els.selectedCityLon.value && els.citySearch.value.trim()) {
+        const exact = CITIES_60.find(([c]) => c === els.citySearch.value.trim());
+        if (exact) {
+          els.selectedCityLon.value = String(exact[2]);
+          els.selectedCityName.value = `${exact[0]}（${exact[1]}）`;
+        }
+      }
+      lon = parseFloat(els.selectedCityLon.value);
+      cityLabel = els.selectedCityName.value;
+      if (Number.isNaN(lon)) errors.push('请在下拉列表中选择出生城市，或勾选手动输入经度');
+    }
+
+    if (errors.length > 0) {
+      els.formError.textContent = errors.join('；') + '。';
+      els.formError.classList.remove('hidden');
+      return;
+    }
+
+    const genderVal = parseInt(genderRadio.value, 10);
+    const dstHit = checkChinaDST(y, m, d);
+    const applyDst = Boolean(dstHit && els.dstAdjustCheck.checked);
+
+    try {
+      const times = computeAstronomicalTimes(y, m, d, h, min, lon, applyDst);
+
+      // 北京时间（扣除夏令时后）用于定气法节气判定年柱、月柱与精准起运岁数
+      const bjSolar = Solar.fromYmdHms(times.bj.y, times.bj.m, times.bj.d, times.bj.h, times.bj.min, 0);
+      const bjLunar = bjSolar.getLunar();
+      const bjEC = bjLunar.getEightChar();
+      bjEC.setSect(1);
+
+      // 真太阳时用于判定日柱与时柱
+      const tsSolar = Solar.fromYmdHms(times.trueSolar.y, times.trueSolar.m, times.trueSolar.d, times.trueSolar.h, times.trueSolar.min, 0);
+      const tsLunar = tsSolar.getLunar();
+      const tsEC = tsLunar.getEightChar();
+      tsEC.setSect(1);
+
+      const pillars = {
+        year:  { gan: bjEC.getYearGan(),  zhi: bjEC.getYearZhi(),  naYin: bjEC.getYearNaYin() },
+        month: { gan: bjEC.getMonthGan(), zhi: bjEC.getMonthZhi(), naYin: bjEC.getMonthNaYin() },
+        day:   { gan: tsEC.getDayGan(),   zhi: tsEC.getDayZhi(),   naYin: tsEC.getDayNaYin() },
+        time:  { gan: tsEC.getTimeGan(),  zhi: tsEC.getTimeZhi(),  naYin: tsEC.getTimeNaYin() }
+      };
+
+      const threePalaces = {
+        taiYuan: bjEC.getTaiYuan(),
+        mingGong: tsEC.getMingGong(),
+        shenGong: tsEC.getShenGong()
+      };
+
+      const yun = bjEC.getYun(genderVal, 2);
+      const startY = yun.getStartYear();
+      const startM = yun.getStartMonth();
+      const startD = yun.getStartDay();
+      const startSolarStr = yun.getStartSolar().toYmd();
+
+      const rawDaYun = yun.getDaYun(10);
+      const dayunList = [];
+      for (let i = 0; i < rawDaYun.length; i++) {
+        const dy = rawDaYun[i];
+        const gz = dy.getGanZhi();
+        if (gz && gz.length === 2) {
+          dayunList.push({
+            gz,
+            startYear: dy.getStartYear(),
+            endYear: dy.getEndYear(),
+            startAge: dy.getStartAge(),
+            endAge: dy.getEndAge()
+          });
+        }
+      }
+
+      const balance = analyzeFiveElementsAndBalance(pillars);
+      const shenSha = calcShenSha(pillars);
+      const dayPillarKey = pillars.day.gan + pillars.day.zhi;
+      const persona = SIXTY_PILLARS[dayPillarKey] || SIXTY_PILLARS['甲子'];
+      const constitution = buildConstitutionReport(dayPillarKey, balance);
+      const currentYear = new Date().getFullYear();
+      const threeDayuns = buildThreeDayunCurves(pillars, threePalaces, balance, dayunList, currentYear);
+
+      currentReportState = {
+        input: { y, m, d, h, min, genderVal, cityLabel, lon, applyDst },
+        times,
+        lunarStr: `${tsLunar.getYearInGanZhi()}年 ${tsLunar.getMonthInChinese()}月${tsLunar.getDayInChinese()}`,
+        startYun: { y: startY, m: startM, d: startD, dateStr: startSolarStr },
+        pillars,
+        threePalaces,
+        shenSha,
+        balance,
+        persona,
+        constitution,
+        threeDayuns,
+        selectedQuarterIdx: threeDayuns.map(td => td.peakPoint.index)
+      };
+
+      renderAllResults(currentReportState);
+
+      els.resultSection.classList.remove('hidden');
+      els.topCopyBtn.classList.remove('hidden');
+      els.topSaveBtn.classList.remove('hidden');
+
+      setTimeout(() => {
+        els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } catch (err) {
+      console.error(err);
+      els.formError.textContent = '排盘计算过程中发生异常，请核对出生日期与时间是否有效。';
+      els.formError.classList.remove('hidden');
+    }
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function renderAllResults(st) {
+    const { input, times, lunarStr, startYun, pillars, threePalaces, shenSha, balance, persona, constitution, threeDayuns } = st;
+    const dg = pillars.day.gan;
+
+    // 抬头信息
+    document.getElementById('metaGenderBadge').textContent = input.genderVal === 1 ? '乾造 · 男' : '坤造 · 女';
+    const dstTag = input.applyDst ? '（已扣除夏令时1小时）' : '';
+    document.getElementById('metaBirthLine').textContent =
+      `公历 ${input.y}-${pad2(input.m)}-${pad2(input.d)} ${pad2(input.h)}:${pad2(input.min)}${dstTag} · ${input.cityLabel}`;
+
+    const diffSign = times.totalTrueDiffMin >= 0 ? '+' : '';
+    document.getElementById('metaSolarTrueLine').textContent =
+      `真太阳时 ${times.trueSolar.y}-${pad2(times.trueSolar.m)}-${pad2(times.trueSolar.d)} ${pad2(times.trueSolar.h)}:${pad2(times.trueSolar.min)}（校差 ${diffSign}${Math.round(times.totalTrueDiffMin)}分）`;
+
+    document.getElementById('metaStartYunLine').textContent =
+      `出生后 ${startYun.y}岁${startYun.m}个月${startYun.d}天 起运（公历 ${startYun.dateStr} 交运）`;
+    document.getElementById('metaLunarText').textContent = `农历参考：${lunarStr}`;
+
+    // 1. 四柱表格
+    const cols = [pillars.year, pillars.month, pillars.day, pillars.time];
+    const godRow = cols.map((c, idx) => idx === 2 ? '<span class="px-2 py-0.5 rounded bg-plum-soft text-plum font-medium text-xs">日主</span>' : `<span class="text-xs text-muted">${getTenGod(dg, c.gan)}</span>`);
+    const ganRow = cols.map(c => {
+      const col = WX_COLOR[STEM_WX[c.gan]];
+      return `<span class="font-serif text-2xl font-bold" style="color:${col.text}">${c.gan}</span><span class="block text-[10px] text-muted">${STEM_WX[c.gan]}</span>`;
+    });
+    const zhiRow = cols.map(c => {
+      const col = WX_COLOR[BRANCH_WX[c.zhi]];
+      return `<span class="font-serif text-2xl font-bold" style="color:${col.text}">${c.zhi}</span><span class="block text-[10px] text-muted">${BRANCH_WX[c.zhi]}</span>`;
+    });
+    const hideRow = cols.map(c => {
+      return BRANCH_HIDDEN[c.zhi].map(([hg]) => {
+        const col = WX_COLOR[STEM_WX[hg]];
+        return `<div class="text-xs leading-5"><span style="color:${col.text}" class="font-medium">${hg}</span><span class="text-muted ml-1">${getTenGod(dg, hg)}</span></div>`;
+      }).join('');
+    });
+    const csRow = cols.map(c => `<span class="text-xs text-tealink">${getChangSheng(dg, c.zhi)}</span>`);
+    const nayinRow = cols.map(c => `<span class="text-xs text-muted">${c.naYin}</span>`);
+
+    document.getElementById('pillarsTableBody').innerHTML = `
+      <tr><td class="py-2.5 px-2 text-left text-xs text-muted">十神</td>${godRow.map(x => `<td class="py-2.5 px-2">${x}</td>`).join('')}</tr>
+      <tr class="bg-white/70"><td class="py-3 px-2 text-left text-xs text-muted">天干</td>${ganRow.map(x => `<td class="py-3 px-2">${x}</td>`).join('')}</tr>
+      <tr class="bg-white/70"><td class="py-3 px-2 text-left text-xs text-muted">地支</td>${zhiRow.map(x => `<td class="py-3 px-2">${x}</td>`).join('')}</tr>
+      <tr><td class="py-2.5 px-2 text-left text-xs text-muted align-top">藏干</td>${hideRow.map(x => `<td class="py-2.5 px-2 align-top">${x}</td>`).join('')}</tr>
+      <tr><td class="py-2 px-2 text-left text-xs text-muted">十二长生</td>${csRow.map(x => `<td class="py-2 px-2">${x}</td>`).join('')}</tr>
+      <tr><td class="py-2 px-2 text-left text-xs text-muted">纳音</td>${nayinRow.map(x => `<td class="py-2 px-2">${x}</td>`).join('')}</tr>
+    `;
+
+    // 辅助三宫
+    document.getElementById('threePalacesWrap').innerHTML = [
+      ['胎元', threePalaces.taiYuan],
+      ['命宫', threePalaces.mingGong],
+      ['身宫', threePalaces.shenGong]
+    ].map(([k, v]) => `
+      <div class="rounded-lg bg-paper border border-line/80 py-2 px-1">
+        <div class="text-[11px] text-muted">${k}</div>
+        <div class="font-serif text-base font-semibold text-plum mt-0.5">${v || '—'}</div>
+      </div>
+    `).join('');
+
+    // 精简神煞
+    document.getElementById('shenShaWrap').innerHTML = shenSha.length
+      ? shenSha.map(s => `
+          <div class="inline-flex items-center gap-1.5 rounded-lg bg-paper border border-line px-2.5 py-1 text-xs">
+            <span class="font-medium text-plum">${s.name}</span>
+            <span class="text-muted hidden sm:inline">· ${s.desc}</span>
+          </div>
+        `).join('')
+      : '<span class="text-xs text-muted">命盘清简平和，日常以四柱平衡与作息节律为主。</span>';
+
+    // 2. 命盘综合评述与性格画像
+    const dayKey = pillars.day.gan + pillars.day.zhi;
+    document.getElementById('dayPillarTitleBadge').textContent = `${dayKey}日柱 · ${balance.dayWx}日主`;
+
+    const patternNote = balance.matchedPatterns.length
+      ? `同时格局呈现出${balance.matchedPatterns.map(p => `「${p.name}」`).join('与')}的底色，${balance.matchedPatterns[0].trait}`
+      : '';
+    document.getElementById('personaOverview').textContent = `${persona.base}${patternNote}`;
+
+    const mergedTags = [...persona.tags];
+    if (balance.matchedPatterns[0] && mergedTags.length < 5) {
+      mergedTags.push(balance.matchedPatterns[0].name.replace('之象', ''));
+    }
+    document.getElementById('personaTags').innerHTML = mergedTags.slice(0, 5).map((t, i) => `
+      <span class="px-3 py-1 rounded-full text-xs font-medium ${i % 2 === 0 ? 'bg-plum-soft text-plum' : 'bg-tealink-soft text-tealink'}">${t}</span>
+    `).join('');
+
+    document.getElementById('personaStyle').textContent = persona.style;
+    document.getElementById('personaStrength').textContent = persona.strength;
+    document.getElementById('personaRemind').textContent = persona.remind;
+
+    // 3. 五行能量分布与四格多维平衡诊断
+    document.getElementById('strengthLevelBadge').textContent = `旺衰定性：${balance.strengthLevel}`;
+
+    document.getElementById('wxBarsWrap').innerHTML = WX_LIST.map(w => {
+      const pct = balance.wxPct[w];
+      const col = WX_COLOR[w];
+      const isFav = balance.primaryUseful.includes(w);
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md flex items-center justify-center font-serif font-semibold" style="background:${col.bg};color:${col.text}">${w}</span>
+              <span class="text-ink font-medium">${w}行能量</span>
+              ${isFav ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-tealink-soft text-tealink">核心调和</span>' : ''}
+            </div>
+            <span class="font-mono text-muted">${pct.toFixed(1)}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-[#EFEAE0] overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(100, Math.max(3, pct))}%;background:${col.bar}"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const primaryTags = balance.primaryUseful.map(w =>
+      `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-plum text-white">${w}</span>`
+    ).join(' ');
+    const bufferTags = balance.bufferUseful.length
+      ? ` <span class="text-xs text-muted ml-1.5">缓冲辅助：</span>` + balance.bufferUseful.map(w =>
+          `<span class="px-2 py-0.5 rounded-md text-xs font-medium bg-tealink-soft text-tealink">${w}</span>`
+        ).join(' ')
+      : '';
+    const avoidTags = balance.avoidElements.length
+      ? ` <span class="text-xs text-muted ml-1.5">慎叠：</span>` + balance.avoidElements.map(w =>
+          `<span class="px-2 py-0.5 rounded-md text-xs font-medium bg-[#EFEAE0] text-ink">${w}</span>`
+        ).join(' ')
+      : '';
+
+    document.getElementById('fourDimPanel').innerHTML = `
+      <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+        <div class="text-xs font-semibold text-plum tracking-wide">① 扶抑维度（精力与底气）</div>
+        <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${balance.fuyiText}</p>
+      </div>
+      <div class="rounded-xl bg-white border border-line p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-plum tracking-wide">② 调候与统合方向</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F8F1E4] text-amberink font-medium">${balance.tiaohouPriority}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-xs text-muted">主向：</span>${primaryTags}${bufferTags}${avoidTags}
+        </div>
+        <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${balance.tiaohouText}</p>
+      </div>
+      <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+        <div class="text-xs font-semibold text-plum tracking-wide">③ 通关与原局病灶（主要矛盾）</div>
+        <ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-ink/90 leading-relaxed">
+          ${balance.natalIssues.map(item => `<li>${item}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="rounded-xl bg-white border border-line p-4 space-y-1.5">
+        <div class="text-xs font-semibold text-plum tracking-wide">④ 动态失效与破格校验</div>
+        <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${balance.dynamicVerifyText}</p>
+      </div>
+    `;
+
+    // 4. 原局体质优劣分析（三张卡片）
+    document.getElementById('constitutionClimateBadge').textContent = `底色基调：${balance.climateState}`;
+    document.getElementById('bodyAdvantageContent').innerHTML = constitution.adv.map(t => `<p>• ${t}</p>`).join('');
+    document.getElementById('bodySensitiveContent').innerHTML = constitution.sens.map(t => `<p>• ${t}</p>`).join('');
+    document.getElementById('bodyRegimenContent').innerHTML = constitution.reg.map(t => `<p>• ${t}</p>`).join('');
+
+    // 5. 模块二：三步大运独立曲线模块
+    const spanStart = threeDayuns[0]?.startYear;
+    const spanEnd = threeDayuns[threeDayuns.length - 1]?.endYear;
+    document.getElementById('dayunRangeHint').textContent =
+      `已自动匹配当前年份，依次呈现 ${spanStart}–${spanEnd} 年连续 30 年（120 个季度）走势；点击图中任意圆点可即时查看该季度详析。`;
+
+    renderThreeDayunModules();
+  }
+
+  function renderThreeDayunModules() {
+    const container = document.getElementById('threeDayunContainer');
+    const { threeDayuns, selectedQuarterIdx } = currentReportState;
+
+    container.innerHTML = threeDayuns.map((dy, mIdx) => {
+      const selIdx = selectedQuarterIdx[mIdx];
+      const activePt = dy.points[selIdx] || dy.peakPoint;
+      const pk = dy.peakPoint;
+      const spk = dy.secondPeak;
+
+      return `
+        <article class="cn-card rounded-2xl p-5 sm:p-6 space-y-4" data-dayun-card="${mIdx}">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-line">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-medium ${mIdx === 0 ? 'bg-plum text-white' : 'bg-tealink-soft text-tealink'}">${dy.stageTitle}</span>
+                <h4 class="font-serif text-lg sm:text-xl font-semibold text-ink">${dy.gz} 大运</h4>
+                <span class="text-xs text-muted">${dy.startYear}–${dy.endYear} 年（约 ${dy.startAge}–${dy.endAge} 岁）</span>
+              </div>
+              <p class="text-xs sm:text-sm text-muted leading-relaxed">${dy.dyTone}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" data-jump-mod="${mIdx}" data-jump-idx="${pk.index}"
+                class="px-3 py-1.5 rounded-xl border border-cinnabar/35 bg-[#FBEFED] hover:bg-cinnabar hover:text-white text-xs text-cinnabar font-medium transition">
+                十年峰值：${pk.year}${pk.season.name} (${pk.score.toFixed(1)})
+              </button>
+              ${spk ? `
+                <button type="button" data-jump-mod="${mIdx}" data-jump-idx="${spk.index}"
+                  class="px-3 py-1.5 rounded-xl border border-plum/30 bg-plum-soft hover:bg-plum hover:text-white text-xs text-plum font-medium transition">
+                  次高峰：${spk.year}${spk.season.name} (${spk.score.toFixed(1)})
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-white border border-line p-2 sm:p-3 overflow-x-auto custom-scroll">
+            <div class="min-w-[680px]" id="chartWrap_${mIdx}">
+              ${renderDayunChartSVG(dy, mIdx, selIdx)}
+            </div>
+          </div>
+
+          <div id="detailPanel_${mIdx}" class="rounded-xl bg-white border border-line p-4 sm:p-5 space-y-3">
+            ${renderQuarterDetailHTML(activePt, pk.index === activePt.index)}
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderQuarterDetailHTML(pt, isPeak) {
+    const d = pt.detail;
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F0EAE0]">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-serif text-base font-semibold text-ink">${d.title}</span>
+          ${isPeak ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#FBEFED] text-cinnabar">该十年波动最高点</span>' : ''}
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-muted">波动指数</span>
+          <span class="font-mono text-base font-semibold" style="color:${pt.status.color}">${pt.score.toFixed(1)}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-medium" style="background:${pt.status.bg};color:${pt.status.color}">${pt.status.level}</span>
+        </div>
+      </div>
+      <p class="text-sm text-ink/90 leading-relaxed">${d.reason}</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+        <div class="rounded-lg bg-paper border border-line/80 p-3 space-y-1">
+          <div class="text-xs font-semibold text-plum">重点留意方向</div>
+          <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${d.focusArea}</p>
+        </div>
+        <div class="rounded-lg bg-paper border border-line/80 p-3 space-y-1">
+          <div class="text-xs font-semibold text-tealink">出行与日常节奏提醒</div>
+          <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${d.travelTip}</p>
+        </div>
+        <div class="rounded-lg bg-paper border border-line/80 p-3 space-y-1">
+          <div class="text-xs font-semibold text-jade">当季温和养护建议</div>
+          <p class="text-xs sm:text-sm text-ink/90 leading-relaxed">${d.careTip}</p>
+        </div>
+      </div>
+      ${d.activeYingXiang ? `
+        <div class="rounded-lg border border-tealink/25 bg-tealink-soft/60 px-3.5 py-2.5 text-xs sm:text-sm text-tealink leading-relaxed">
+          ${d.activeYingXiang}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function selectDayunPoint(modIdx, ptIdx) {
+    if (!currentReportState) return;
+    currentReportState.selectedQuarterIdx[modIdx] = ptIdx;
+    const dy = currentReportState.threeDayuns[modIdx];
+    const activePt = dy.points[ptIdx];
+    const chartWrap = document.getElementById(`chartWrap_${modIdx}`);
+    const detailPanel = document.getElementById(`detailPanel_${modIdx}`);
+    if (chartWrap) chartWrap.innerHTML = renderDayunChartSVG(dy, modIdx, ptIdx);
+    if (detailPanel) detailPanel.innerHTML = renderQuarterDetailHTML(activePt, dy.peakPoint.index === ptIdx);
+  }
+
+  function resetAll() {
+    els.year.value = '';
+    els.month.value = '';
+    updateDayOptions();
+    els.day.value = '';
+    els.hour.value = '';
+    els.minute.value = '';
+    document.querySelectorAll('input[name="gender"]').forEach(r => { r.checked = false; });
+
+    els.manualLonToggle.checked = false;
+    els.citySelectWrap.classList.remove('hidden');
+    els.manualLonWrap.classList.add('hidden');
+    els.citySearch.value = '';
+    els.selectedCityLon.value = '';
+    els.selectedCityName.value = '';
+    els.manualLonInput.value = '';
+    els.cityDropdown.classList.add('hidden');
+
+    els.dstNoticeBox.classList.add('hidden');
+    els.dstAdjustCheck.checked = true;
+    wasDstVisible = false;
+    els.formError.classList.add('hidden');
+
+    els.resultSection.classList.add('hidden');
+    els.topCopyBtn.classList.add('hidden');
+    els.topSaveBtn.classList.add('hidden');
+    currentReportState = null;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('已清空所有输入与排盘结果');
+  }
+
+  function copyPlainReport() {
+    if (!currentReportState) return;
+    const st = currentReportState;
+    const { input, times, startYun, pillars, threePalaces, shenSha, balance, persona, constitution, threeDayuns } = st;
+    const lines = [
+      '【Vikivi Manase 四柱排盘与深度身体分析简报】',
+      `性别：${input.genderVal === 1 ? '乾造（男）' : '坤造（女）'}`,
+      `公历生辰：${input.y}-${pad2(input.m)}-${pad2(input.d)} ${pad2(input.h)}:${pad2(input.min)}${input.applyDst ? '（已扣除夏令时1小时）' : ''}`,
+      `出生地点：${input.cityLabel}`,
+      `真太阳时：${times.trueSolar.y}-${pad2(times.trueSolar.m)}-${pad2(times.trueSolar.d)} ${pad2(times.trueSolar.h)}:${pad2(times.trueSolar.min)}`,
+      `精准交运：出生后 ${startYun.y}岁${startYun.m}个月${startYun.d}天 起运（公历 ${startYun.dateStr}）`,
+      '',
+      '一、四柱盘面',
+      `年柱：${pillars.year.gan}${pillars.year.zhi}（${pillars.year.naYin}）`,
+      `月柱：${pillars.month.gan}${pillars.month.zhi}（${pillars.month.naYin}）`,
+      `日柱：${pillars.day.gan}${pillars.day.zhi}（${pillars.day.naYin}）`,
+      `时柱：${pillars.time.gan}${pillars.time.zhi}（${pillars.time.naYin}）`,
+      `辅助三宫：胎元 ${threePalaces.taiYuan} ｜ 命宫 ${threePalaces.mingGong} ｜ 身宫 ${threePalaces.shenGong}`,
+      `经典神煞：${shenSha.length ? shenSha.map(s => s.name).join('、') : '平和清简'}`,
+      '',
+      '二、命盘综合评述与性格画像',
+      `整体底色：${persona.base}`,
+      `性格标签：${persona.tags.join(' / ')}`,
+      `行事风格：${persona.style}`,
+      `天生优势：${persona.strength}`,
+      `相处提醒：${persona.remind}`,
+      '',
+      '三、五行平衡与原局体质',
+      `旺衰定性：${balance.strengthLevel} ｜ 寒暖基调：${balance.climateState}`,
+      `五行分布：${WX_LIST.map(w => `${w} ${balance.wxPct[w].toFixed(1)}%`).join(' ｜ ')}`,
+      `核心平衡方向：主向 ${balance.primaryUseful.join('、')}${balance.bufferUseful.length ? ' / 缓冲辅助 ' + balance.bufferUseful.join('、') : ''}${balance.avoidElements.length ? ' ｜ 慎叠 ' + balance.avoidElements.join('、') : ''}`,
+      `主要矛盾：${balance.natalIssues.join('；')}`,
+      `先天体质优势：${constitution.adv.join(' ')}`,
+      `易耗敏感系统：${constitution.sens.join(' ')}`,
+      `长期起居调养总纲：${constitution.reg.join(' ')}`,
+      '',
+      '四、三步大运（30年）身体稳态与十年峰值提醒'
+    ];
+
+    threeDayuns.forEach(dy => {
+      const pk = dy.peakPoint;
+      const spk = dy.secondPeak;
+      lines.push(`• ${dy.stageTitle} · ${dy.gz}大运（${dy.startYear}–${dy.endYear}年）：${dy.dyTone}`);
+      lines.push(`  十年峰值：${pk.year}年${pk.season.name}（${pk.score.toFixed(1)}分·${pk.status.level}）— 重点留意：${pk.detail.focusArea}`);
+      if (spk) {
+        lines.push(`  次高峰期：${spk.year}年${spk.season.name}（${spk.score.toFixed(1)}分·${spk.status.level}）— 重点留意：${spk.detail.focusArea}`);
+      }
+    });
+
+    lines.push('', '声明：合理的现代生活习惯与常规科学检查是根本，传统干支推演仅作日常节律参考。');
+
+    const text = lines.join('\n');
+
+    const copyFallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) { showToast('已复制纯文本分析简报到剪贴板'); return true; }
+      } catch (_) {
+        document.body.removeChild(ta);
+      }
+      return false;
+    };
+
+    if (!copyFallback()) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('已复制纯文本分析简报到剪贴板'))
+          .catch(() => showToast('复制受浏览器权限限制，请手动选中文本复制'));
+      } else {
+        showToast('当前环境不支持自动复制，请手动复制内容');
+      }
+    }
+  }
+
+  function saveLongImage() {
+    if (!currentReportState) return;
+    if (typeof html2canvas === 'undefined') {
+      showToast('长图组件加载异常，请检查网络后刷新重试');
+      return;
+    }
+    const target = document.getElementById('captureArea');
+    showToast('正在生成高清长图，请稍候...');
+
+    html2canvas(target, {
+      scale: 2,
+      backgroundColor: '#F7F4EE',
+      useCORS: true,
+      logging: false
+    }).then((canvas) => {
+      const link = document.createElement('a');
+      const inp = currentReportState.input;
+      link.download = `Vikivi_Manase_四柱节律分析_${inp.y}${pad2(inp.m)}${pad2(inp.d)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('高清结果长图已生成并开始下载');
+    }).catch((err) => {
+      console.error(err);
+      showToast('生成长图时出现异常，请重试或使用系统截屏');
+    });
+  }
+
+  /* =========================================================================
+   * 十二、事件绑定与页面启动
+   * ========================================================================= */
+  initFormOptions();
+
+  els.year.addEventListener('input', () => { updateDayOptions(); checkAndShowDST(); });
+  els.month.addEventListener('change', () => { updateDayOptions(); checkAndShowDST(); });
+  els.day.addEventListener('change', checkAndShowDST);
+
+  els.citySearch.addEventListener('focus', () => renderCityDropdown(els.citySearch.value));
+  els.citySearch.addEventListener('input', () => {
+    els.selectedCityLon.value = '';
+    els.selectedCityName.value = '';
+    renderCityDropdown(els.citySearch.value);
+  });
+  els.cityDropdown.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lon]');
+    if (!btn) return;
+    const city = btn.getAttribute('data-city');
+    const prov = btn.getAttribute('data-prov');
+    const lon = btn.getAttribute('data-lon');
+    els.citySearch.value = `${city}（${prov} · E ${parseFloat(lon).toFixed(2)}°）`;
+    els.selectedCityLon.value = lon;
+    els.selectedCityName.value = `${city}（${prov}）`;
+    els.cityDropdown.classList.add('hidden');
+  });
+  document.addEventListener('click', (e) => {
+    if (!els.citySelectWrap.contains(e.target)) {
+      els.cityDropdown.classList.add('hidden');
+    }
+  });
+
+  els.manualLonToggle.addEventListener('change', () => {
+    const manual = els.manualLonToggle.checked;
+    els.citySelectWrap.classList.toggle('hidden', manual);
+    els.manualLonWrap.classList.toggle('hidden', !manual);
+  });
+
+  els.form.addEventListener('submit', runAnalysis);
+
+  document.getElementById('threeDayunContainer').addEventListener('click', (e) => {
+    const node = e.target.closest('.svg-node');
+    if (node) {
+      const mIdx = parseInt(node.getAttribute('data-mod'), 10);
+      const pIdx = parseInt(node.getAttribute('data-idx'), 10);
+      selectDayunPoint(mIdx, pIdx);
+      return;
+    }
+    const jumpBtn = e.target.closest('button[data-jump-mod]');
+    if (jumpBtn) {
+      const mIdx = parseInt(jumpBtn.getAttribute('data-jump-mod'), 10);
+      const pIdx = parseInt(jumpBtn.getAttribute('data-jump-idx'), 10);
+      selectDayunPoint(mIdx, pIdx);
+    }
+  });
+
+  document.getElementById('topResetBtn').addEventListener('click', resetAll);
+  document.getElementById('formResetBtn').addEventListener('click', resetAll);
+  document.getElementById('bottomResetBtn').addEventListener('click', resetAll);
+  document.getElementById('topCopyBtn').addEventListener('click', copyPlainReport);
+  document.getElementById('bottomCopyBtn').addEventListener('click', copyPlainReport);
+  document.getElementById('topSaveBtn').addEventListener('click', saveLongImage);
+  document.getElementById('bottomSaveBtn').addEventListener('click', saveLongImage);
+
+  window.addEventListener('load', () => {
+    if (typeof Solar === 'undefined') {
+      document.getElementById('cdnErrorBanner').classList.remove('hidden');
+    }
+  });
+})();
+</script>
+</body>
+</html>

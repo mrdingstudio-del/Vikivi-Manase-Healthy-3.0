@@ -1867,17 +1867,16 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender) {
 }
 
 /* ============================================================================
- * 七、模块 B 引擎：三步大运（当下 + 未来两个大运）120 季度健康风险曲线
- *     含四大全盘通用升级：大运流年暗穿与跨柱三刑四库联立、喜用神犯旺激怒独立优先、
- *     湿土焖火/燥土阻水对称分流与锚点校准、6 类精细化动态症状分流
+ * 七、模块 B 引擎（v3）：三步大运（当下 + 未来两个大运）120 季度健康风险曲线
+ *     含跨柱三刑/四库增量差额计分与平滑软上限、二冲一引爆大运天克地冲共振、
+ *     全年强冲刑主症优先路由，以及大运流年暗穿/喜用犯旺激怒/湿土焖火等校准规则
  * ============================================================================ */
 
 function computeThreeDecadeHealth(bazi) {
   const now = new Date();
   const curYear = now.getFullYear();
-  const curQuarterIdx = Math.floor(now.getMonth() / 3); // 0..3
+  const curQuarterIdx = Math.floor(now.getMonth() / 3);
 
-  // 定位当前大运索引；若尚未步入第一步大运，从第 0 步开始并标注“即将步入的首步大运”
   let startIdx = 0;
   let notEnteredFirst = false;
   if (curYear < bazi.allDayun[0].startYear) {
@@ -1901,7 +1900,6 @@ function computeThreeDecadeHealth(bazi) {
   const weakWx = bazi.weakestWx.wx;
   const domKeWx = WX_ORDER[(WX_IDX[domWx] + 2) % 5];
 
-  // 1. 先天静默基线 (范围约 2.3 – 3.5)
   let natalBase = 2.55;
   natalBase += Math.min(bazi.natalSomaticKeys.size * 0.24, 0.52);
   if ((bazi.isSummer && bazi.wxPct['水'] <= 18) || (bazi.isWinter && bazi.wxPct['火'] <= 16)) natalBase += 0.28;
@@ -1916,39 +1914,13 @@ function computeThreeDecadeHealth(bazi) {
   ];
 
   const wxBodyDetail = {
-    '木': {
-      sysName: '肝胆与神经筋骨',
-      parts: '肝胆代谢、视力眼酸涩、颈肩筋骨发紧与情绪偏头痛',
-      travel: '节奏偏赶或久坐起身时注意防拉伤扭伤，驾车出行保持情绪平稳不抢道',
-      care: '23:30 前尽量收起电子屏幕助眠养肝，每坐 1 小时起身舒展肩颈与眺望放松眼肌。'
-    },
-    '火': {
-      sysName: '心血管与睡眠神经',
-      parts: '心率血压节律、深度睡眠质量、口腔咽喉内热与植物神经亢奋',
-      travel: '熬夜后或闷热环境下体力易骤降，谨防头晕目眩，运动与通勤适度减速',
-      care: '减少辛辣煎炸与过量咖啡浓茶，午间闭目小憩 15 分钟，少量多次补充温水降内热。'
-    },
-    '土': {
-      sysName: '脾胃消化与糖脂代谢',
-      parts: '脾胃运化、胃胀反酸、糖脂水湿代谢以及腰腹肌肉劳损',
-      travel: '搬抬重物注意屈膝护腰，切忌空腹奔波或三餐大起大落诱发低血糖头晕',
-      care: '三餐定点七分饱，减少生冷甜饮，餐后温和散步 20 分钟最利肠胃与血糖平稳。'
-    },
-    '金': {
-      sysName: '呼吸咽喉与皮肤屏障',
-      parts: '呼吸道咽喉干痒、鼻炎肺燥、皮肤敏感起皮与换季抵抗力波动',
-      travel: '换季疲乏时减少熬夜，使用金属工具、厨具或户外运动时留足专注力防小磕划',
-      care: '干燥季节多饮温水、银耳梨汤润肺，早晚温差大护住咽喉后颈，远离刺激性粉尘。'
-    },
-    '水': {
-      sysName: '肾气精力与内分泌代谢',
-      parts: '精力储备与恢复速度、泌尿水液代谢、耳鸣睡眠浅及腰膝畏寒',
-      travel: '连续透支后反应易变慢，雨雪湿滑路面重点防滑跌倒，空调房护好腰腹脚踝',
-      care: '不憋尿、保证每日充足饮水，晚间温热水泡脚 15 分钟可显著改善微循环与入睡质量。'
-    }
+    '木': { sysName: '肝胆与神经筋骨', parts: '肝胆代谢、视力眼酸涩、颈肩筋骨发紧与情绪偏头痛', travel: '节奏偏赶或久坐起身时注意防拉伤扭伤，驾车出行保持情绪平稳不抢道', care: '23:30 前尽量收起电子屏幕助眠养肝，每坐 1 小时起身舒展肩颈与眺望放松眼肌。' },
+    '火': { sysName: '心血管与睡眠神经', parts: '心率血压节律、深度睡眠质量、口腔咽喉内热与植物神经亢奋', travel: '熬夜后或闷热环境下体力易骤降，谨防头晕目眩，运动与通勤适度减速', care: '减少辛辣煎炸与过量咖啡浓茶，午间闭目小憩 15 分钟，少量多次补充温水降内热。' },
+    '土': { sysName: '脾胃消化与糖脂代谢', parts: '脾胃运化、胃胀反酸、糖脂水湿代谢以及腰腹肌肉劳损', travel: '搬抬重物注意屈膝护腰，切忌空腹奔波或三餐大起大落诱发低血糖头晕', care: '三餐定点七分饱，减少生冷甜饮，餐后温和散步 20 分钟最利肠胃与血糖平稳。' },
+    '金': { sysName: '呼吸咽喉与皮肤屏障', parts: '呼吸道咽喉干痒、鼻炎肺燥、皮肤敏感起皮与换季抵抗力波动', travel: '换季疲乏时减少熬夜，使用金属工具、厨具或户外运动时留足专注力防小磕划', care: '干燥季节多饮温水、银耳梨汤润肺，早晚温差大护住咽喉后颈，远离刺激性粉尘。' },
+    '水': { sysName: '肾气精力与内分泌代谢', parts: '精力储备与恢复速度、泌尿水液代谢、耳鸣睡眠浅及腰膝畏寒', travel: '连续透支后反应易变慢，雨雪湿滑路面重点防滑跌倒，空调房护好腰腹脚踝', care: '不憋尿、保证每日充足饮水，晚间温热水泡脚 15 分钟可显著改善微循环与入睡质量。' }
   };
 
-  // 升级 4：6 类精细化动态症状分流模板（精准区分湿土焖火、水火犯旺、土金落地等）
   const dynamicSomaticModes = {
     'wet_earth_fire_stagnation': {
       sysName: '脾胃运化与气机郁滞（火郁土滞）',
@@ -1963,6 +1935,13 @@ function computeThreeDecadeHealth(bazi) {
       travel: '睡眠欠佳期注意留足通勤余量，切忌熬夜硬扛与冷热温差骤变',
       care: '减少晚间辛辣、咖啡因与过晚进食，保持室内空气湿度；睡前温热水泡脚引火归元，若伴随牙科或咽喉旧患宜顺势正规诊治。',
       natureOverride: '水火犯旺激怒 / 高敏波动'
+    },
+    'water_fire_detonate': {
+      sysName: '心血管微循环、血压节律与睡眠神经（水火爆冲）',
+      parts: '血压心率波动、心肾微循环应激、入睡困难/多梦易醒、头胀目眩及情绪急躁引发的急性疲惫',
+      travel: '本窗口属急性水火对冲高敏期，切忌连续熬夜赶路、剧烈暴汗或冷热环境骤切，出行务必预留充足休息',
+      care: '定期监测血压、心率与血脂指标，提前安排心脑血管与常规体检；晚间远离浓茶咖啡与重口宵夜，保持情绪平缓和固定入睡节律。',
+      natureOverride: '水火二冲一引爆 / 急性应激'
     },
     'fire_water_provoke': {
       sysName: '心肾微循环与寒热交替（火水激荡）',
@@ -1979,11 +1958,11 @@ function computeThreeDecadeHealth(bazi) {
       natureOverride: '水土滞涩 / 慢性缓耗'
     },
     'earth_metal_dental_bone': {
-      sysName: '牙齿口腔、骨骼关节与土金代谢',
-      parts: '牙齿牙龈敏感/旧患反复、口腔咽喉不适、骨骼关节发紧及脾胃消化联动波动',
-      travel: '运动与日常出行放慢动作幅度，注意防扭伤磕碰与咀嚼过硬食物',
-      care: '本窗口极易在牙齿、口腔或骨骼薄弱端口落地；主动安排正规洗牙、补牙、拔牙、正畸或年度体检抽血属于标准良性“主动应象”，请安心配合专业医生完成干预。',
-      natureOverride: '土金冲刑落地 / 主动干预窗口'
+      sysName: '脾胃糖脂代谢、牙齿口腔与骨骼关节（土库冲刑）',
+      parts: '脾胃运化胀滞、糖脂代谢与皮肤湿燥波动、牙齿牙龈旧患敏感以及骨骼关节发紧',
+      travel: '运动与日常出行放慢动作幅度，注意护腰护膝、防扭伤磕碰并避免咀嚼过硬食物',
+      care: '饮食宜清淡控糖少油腻；本窗口极易在牙齿、口腔或骨骼薄弱端口落地，主动安排正规洗牙、补牙、拔牙或年度体检抽血属于标准良性“主动应象”，请安心配合专业医生完成干预。',
+      natureOverride: '土库冲刑落地 / 结构与代谢高敏'
     },
     'element_provoke': {
       sysName: '神经应激与薄弱脏腑联动（犯旺激怒）',
@@ -1995,9 +1974,9 @@ function computeThreeDecadeHealth(bazi) {
   };
 
   return targetThree.map((dy, decIdx) => {
-    // 2. 该步大运的宏观基线调节 (-0.75 ~ +1.35)
     let dyMod = 0;
     let dyClashes = [];
+    const dyClashMonthOrDay = [];
     if (bazi.primaryUseful.includes(dy.zhiWx)) dyMod -= 0.42;
     if (bazi.primaryUseful.includes(dy.ganWx)) dyMod -= 0.22;
     if (bazi.avoidElements.includes(dy.zhiWx)) dyMod += 0.50;
@@ -2010,9 +1989,11 @@ function computeThreeDecadeHealth(bazi) {
       if (isStemChong(dy.ganIdx, p.ganIdx) && ck) {
         dyClashScore += 0.65;
         dyClashes.push(`与${p.label}天克地冲`);
+        if (p.label === '月柱' || p.label === '日柱') dyClashMonthOrDay.push({ pillar: p, type: 'tkdc', ck });
       } else if (ck) {
         dyClashScore += 0.38;
         dyClashes.push(`与${p.label}${ck}`);
+        if (p.label === '月柱' || p.label === '日柱') dyClashMonthOrDay.push({ pillar: p, type: 'chong', ck });
       } else if (xk) {
         dyClashScore += 0.24;
         dyClashes.push(`与${p.label}${xk}`);
@@ -2023,22 +2004,16 @@ function computeThreeDecadeHealth(bazi) {
     });
     dyMod += Math.min(dyClashScore, 0.85);
 
-    // 若大运缓解原局寒燥，进一步减压
     if (bazi.isSummer && dy.zhiWx === '水' && dyClashScore < 0.4) dyMod -= 0.28;
     if (bazi.isWinter && dy.zhiWx === '火' && dyClashScore < 0.4) dyMod -= 0.28;
-    // 若大运加剧原局燥热或寒湿
     if (bazi.isSummer && (dy.zhiWx === '火' || dy.zhi === '未' || dy.zhi === '戌')) dyMod += 0.30;
     if (bazi.isWinter && dy.zhiWx === '水') dyMod += 0.25;
-    // 升级 3：湿土大运对炎夏火燥局具备吸热缓冲效应（减少急亢虚高，转入慢性运化）
-    if (bazi.isSummer && (dy.zhi === '丑' || dy.zhi === '辰') && bazi.avoidElements.includes('火')) {
-      dyMod -= 0.12;
-    }
+    if (bazi.isSummer && (dy.zhi === '丑' || dy.zhi === '辰') && bazi.avoidElements.includes('火')) dyMod -= 0.12;
 
     const macroBase = Math.max(2.0, Math.min(4.65, natalBase + dyMod));
     const natalDySet = new Set([...natalBranches, dy.zhiIdx]);
     const natalDyTriads = detectTriads(Array.from(natalDySet)).map(t => t.name);
 
-    // 生成该十年 40 个季度数据
     const points = [];
     let currentMarkerIndex = -1;
 
@@ -2051,80 +2026,62 @@ function computeThreeDecadeHealth(bazi) {
       const yrZhiWx = BRANCH_WX[yz];
       const yrGZ = STEMS[yg] + BRANCHES[yz];
 
-      // 3. 流年动态作用（拉开年份间的真实峰谷）
       let yearMod = 0;
-      const yearEvents = [];
+      let yearEvents = [];
       let yrAcuteFlag = false;
       let yrMetalConflict = false;
       let yrEarthMetalPunish = false;
+      let yrWaterFireDetonate = false;
       let dyYrChuan = false;
       let yrSomaticTags = new Set();
 
-      // 岁运并临
       if (yg === dy.ganIdx && yz === dy.zhiIdx) {
         yearMod += 1.25;
         yrAcuteFlag = true;
         yearEvents.push('岁运同气叠加（气场集中度高、起伏放大）');
       }
 
-      // 升级 1：流年与大运作用（补全大运与流年暗穿 isChuanHai）
       const dyYrChong = getChongKey(yz, dy.zhiIdx);
+      let dyYrChongTriad = false;
       if (isStemChong(yg, dy.ganIdx) && dyYrChong) {
-        yearMod += 1.15;
-        yrAcuteFlag = true;
-        yearEvents.push(`与大运天克地冲（${dyYrChong}）`);
-        yrSomaticTags.add(dyYrChong);
+        yearMod += 1.15; yrAcuteFlag = true; yearEvents.push(`与大运天克地冲（${dyYrChong}）`); yrSomaticTags.add(dyYrChong);
+        if ([1, 7, 10].includes(dy.zhiIdx)) dyYrChongTriad = true;
       } else if (dyYrChong) {
-        yearMod += 0.65;
-        yrAcuteFlag = true;
-        yearEvents.push(`冲动大运（${dyYrChong}）`);
-        yrSomaticTags.add(dyYrChong);
+        yearMod += 0.65; yrAcuteFlag = true; yearEvents.push(`冲动大运（${dyYrChong}）`); yrSomaticTags.add(dyYrChong);
+        if ([1, 7, 10].includes(dy.zhiIdx)) dyYrChongTriad = true;
       } else if (getXingKey(yz, dy.zhiIdx)) {
         const xk = getXingKey(yz, dy.zhiIdx);
-        yearMod += 0.42;
-        yearEvents.push(`与大运${xk}`);
-        yrSomaticTags.add(xk);
+        yearMod += 0.42; yearEvents.push(`与大运${xk}`); yrSomaticTags.add(xk);
       } else if (isChuanHai(yz, dy.zhiIdx)) {
-        yearMod += 0.52;
-        dyYrChuan = true;
-        yearEvents.push(`与大运暗穿（${dy.zhi}${BRANCHES[yz]}相穿）`);
-        yrSomaticTags.add('六穿');
+        yearMod += 0.52; dyYrChuan = true; yearEvents.push(`与大运暗穿（${dy.zhi}${BRANCHES[yz]}相穿）`); yrSomaticTags.add('六穿');
       }
 
-      // 流年与原局四柱作用
       let natalHitPts = 0;
+      const natalXingPtsByKey = {};
+      let natalChongWithTriad = false;
       bazi.pillars.forEach(p => {
         const ck = getChongKey(yz, p.zhiIdx);
         const xk = getXingKey(yz, p.zhiIdx);
         if (isStemChong(yg, p.ganIdx) && ck) {
-          natalHitPts += 1.25;
-          yrAcuteFlag = true;
-          yearEvents.push(`与${p.label}天克地冲（${ck}）`);
-          yrSomaticTags.add(ck);
+          natalHitPts += 1.25; yrAcuteFlag = true; yearEvents.push(`与${p.label}天克地冲（${ck}）`); yrSomaticTags.add(ck);
+          if ([1, 7, 10].includes(p.zhiIdx)) natalChongWithTriad = true;
           if (ck === '寅申冲' || ck === '卯酉冲') yrMetalConflict = true;
         } else if (ck) {
-          natalHitPts += 0.90;
-          yrAcuteFlag = true;
-          yearEvents.push(`引动${p.label}${ck}`);
-          yrSomaticTags.add(ck);
+          natalHitPts += 0.90; yrAcuteFlag = true; yearEvents.push(`引动${p.label}${ck}`); yrSomaticTags.add(ck);
+          if ([1, 7, 10].includes(p.zhiIdx)) natalChongWithTriad = true;
           if (ck === '寅申冲' || ck === '卯酉冲') yrMetalConflict = true;
         } else if (xk) {
-          natalHitPts += 0.55;
+          natalHitPts += 0.55; natalXingPtsByKey[xk] = (natalXingPtsByKey[xk] || 0) + 0.55;
           if (xk === '寅巳申刑') { yrAcuteFlag = true; yrMetalConflict = true; }
-          yearEvents.push(`触发${p.label}${xk}`);
-          yrSomaticTags.add(xk);
+          yearEvents.push(`触发${p.label}${xk}`); yrSomaticTags.add(xk);
         } else if (isChuanHai(yz, p.zhiIdx)) {
-          natalHitPts += 0.45;
-          yearEvents.push(`与${p.label}暗穿`);
-          yrSomaticTags.add('六穿');
+          natalHitPts += 0.45; yearEvents.push(`与${p.label}暗穿`); yrSomaticTags.add('六穿');
         } else if (yz === p.zhiIdx && (p.isDay || p.label === '月柱')) {
-          natalHitPts += 0.35;
-          yearEvents.push(`与${p.label}伏吟（节奏偏沉缓）`);
+          natalHitPts += 0.35; yearEvents.push(`与${p.label}伏吟（节奏偏沉缓）`);
         }
       });
       yearMod += Math.min(natalHitPts, 1.85);
 
-      // 升级 1：跨柱三刑齐聚 & 辰戌丑未四库冲刑共振（原局四支 + 大运支 + 流年支联立判定）
       const activeSet = new Set([...natalBranches, dy.zhiIdx, yz]);
       const fullTriadRules = [
         { branches: [1, 7, 10], name: '丑未戌三刑', tag: '丑未戌刑' },
@@ -2135,15 +2092,18 @@ function computeThreeDecadeHealth(bazi) {
           const yrCompletes = rule.branches.includes(yz) && !rule.branches.every(b => natalDySet.has(b));
           const yrClashesTriad = rule.branches.some(b => isChong(yz, b));
           if (yrCompletes || yrClashesTriad) {
-            yearMod += 0.90;
+            const alreadyXing = natalXingPtsByKey[rule.tag] || 0;
+            const deltaTriad = Math.max(0.25, 0.90 - alreadyXing * 0.80);
+            yearMod += deltaTriad;
             yrAcuteFlag = true;
+            yearEvents = yearEvents.filter(ev => !ev.includes(rule.tag));
             yearEvents.push(`岁运引动${rule.name}`);
             yrSomaticTags.add(rule.tag);
             if (rule.name === '丑未戌三刑') {
-              yrEarthMetalPunish = true;
-              yrMetalConflict = true;
+              yrEarthMetalPunish = true; yrMetalConflict = true;
               if ([1, 4, 7, 10].every(b => activeSet.has(b))) {
-                yearMod += 0.60;
+                const alreadyHeavy = alreadyXing > 0 && (natalChongWithTriad || dyYrChongTriad);
+                yearMod += alreadyHeavy ? 0.25 : 0.55;
                 yearEvents.push('辰戌丑未四库冲刑共振');
               }
             } else {
@@ -2153,38 +2113,45 @@ function computeThreeDecadeHealth(bazi) {
         }
       });
 
-      // 升级 1：跨柱新成忌神三合局
+      for (let ci = 0; ci < dyClashMonthOrDay.length; ci++) {
+        const item = dyClashMonthOrDay[ci];
+        if (yz === item.pillar.zhiIdx && isChong(yz, dy.zhiIdx)) {
+          const detBonus = item.type === 'tkdc' ? 0.72 : 0.45;
+          yearMod += detBonus;
+          yrAcuteFlag = true;
+          yearEvents = yearEvents.filter(ev => !ev.startsWith('冲动大运') && !ev.includes('伏吟'));
+          yearEvents.unshift(`二${BRANCHES[yz]}冲一${dy.zhi}（引爆大运与${item.pillar.label}${item.type === 'tkdc' ? '天克地冲' : '相冲'}）`);
+          yrSomaticTags.add(item.ck);
+          if (item.ck === '巳亥冲' || item.ck === '子午冲') yrWaterFireDetonate = true;
+          const primaryWx0 = bazi.primaryUseful[0];
+          if (primaryWx0 && WX_ORDER[(WX_IDX[yrGanWx] + 2) % 5] === primaryWx0) {
+            if (bazi.pillars.some(pp => !pp.isDay && pp.ganWx === primaryWx0)) {
+              yearMod += 0.28;
+              yearEvents.push(`流年${STEMS[yg]}${yrGanWx}直伤原局调候${primaryWx0}气`);
+            }
+          }
+          break;
+        }
+      }
+
       detectTriads(Array.from(activeSet)).forEach(t => {
         if (bazi.avoidElements.includes(t.wx) && !natalDyTriads.includes(t.name)) {
-          yearMod += 0.45;
-          yearEvents.push(`岁运合成${t.name}`);
+          yearMod += 0.45; yearEvents.push(`岁运合成${t.name}`);
         }
       });
 
-      // 辅助宫位休眠放大器
       let auxHit = false;
-      auxBranches.forEach(ab => {
-        if (isChong(yz, ab) || isXing(yz, ab) || isChuanHai(yz, ab)) auxHit = true;
-      });
+      auxBranches.forEach(ab => { if (isChong(yz, ab) || isXing(yz, ab) || isChuanHai(yz, ab)) auxHit = true; });
       if (auxHit) yearMod += 0.25;
 
-      // 五行冷暖顺逆调节
       if (bazi.avoidElements.includes(yrZhiWx)) yearMod += 0.55;
       if (bazi.avoidElements.includes(yrGanWx)) yearMod += 0.28;
       if (bazi.primaryUseful.includes(yrZhiWx) && !yrAcuteFlag) yearMod -= 0.58;
       if (bazi.primaryUseful.includes(yrGanWx) && !yrAcuteFlag) yearMod -= 0.26;
 
-      // 升级 3：对称识别湿土焖火（火郁土滞）与燥土阻水
-      const isWetEarthDampenFire =
-        (dy.zhi === '丑' || dy.zhi === '辰' || dy.gan === '己') &&
-        (yrGanWx === '火' || yrZhiWx === '火') &&
-        (bazi.avoidElements.includes('火') || bazi.isSummer);
-      const isDryEarthBlockWater =
-        (dy.zhi === '未' || dy.zhi === '戌' || dy.gan === '戊') &&
-        (yrGanWx === '水' || yrZhiWx === '水') &&
-        (bazi.avoidElements.includes('水') || bazi.isWinter);
+      const isWetEarthDampenFire = (dy.zhi === '丑' || dy.zhi === '辰' || dy.gan === '己') && (yrGanWx === '火' || yrZhiWx === '火') && (bazi.avoidElements.includes('火') || bazi.isSummer);
+      const isDryEarthBlockWater = (dy.zhi === '未' || dy.zhi === '戌' || dy.gan === '戊') && (yrGanWx === '水' || yrZhiWx === '水') && (bazi.avoidElements.includes('水') || bazi.isWinter);
 
-      // 特定寒燥加剧（受湿土/燥土缓冲时转为内郁慢耗，不按纯急火虚高叠加）
       if (bazi.isSummer && (yrGanWx === '火' || yrZhiWx === '火') && bazi.wxPct['水'] <= 20) {
         yearMod += isWetEarthDampenFire ? 0.20 : 0.45;
         yearEvents.push(isWetEarthDampenFire ? '湿土焖火（转为火郁土滞、脾胃运化偏缓）' : '炎燥叠加（防内热消耗）');
@@ -2196,47 +2163,28 @@ function computeThreeDecadeHealth(bazi) {
       if ((yrGanWx === '金' || yrZhiWx === '金') && bazi.wxPct['木'] >= 24) yrMetalConflict = true;
       if ((yrGanWx === '木' || yrZhiWx === '木') && bazi.wxPct['金'] >= 24) yrMetalConflict = true;
 
-      // 升级 2：动态识别本年是否存在极旺忌神五行（供季度“喜用神犯旺激怒”独立优先判定）
       let yrSuperStrongWx = null;
       if (yrGanWx === yrZhiWx && bazi.avoidElements.includes(yrGanWx)) {
         yrSuperStrongWx = yrGanWx;
-      } else if (
-        bazi.avoidElements.includes(yrZhiWx) &&
-        bazi.wxPct[yrZhiWx] >= 30 &&
-        (yrGanWx === yrZhiWx || WX_ORDER[(WX_IDX[yrGanWx] + 1) % 5] === yrZhiWx)
-      ) {
+      } else if (bazi.avoidElements.includes(yrZhiWx) && bazi.wxPct[yrZhiWx] >= 30 && (yrGanWx === yrZhiWx || WX_ORDER[(WX_IDX[yrGanWx] + 1) % 5] === yrZhiWx)) {
         yrSuperStrongWx = yrZhiWx;
       }
 
-      yearMod = Math.max(-0.95, Math.min(3.40, yearMod));
+      if (yearMod > 2.65) yearMod = 2.65 + (yearMod - 2.65) * 0.55;
+      yearMod = Math.max(-0.95, Math.min(3.45, yearMod));
 
-      // 4. 季度动态开关（补全犯旺激怒、双冲叠加、湿土焖火分流与土金冲刑落地）
       quartersMeta.forEach((qm, qIdx) => {
         const globalIdx = yOff * 4 + qIdx;
         if (yr === curYear && qIdx === curQuarterIdx) currentMarkerIndex = globalIdx;
 
-        let qMod = 0;
-        let qClashYear = false;
-        let qClashNatal = false;
-        let qMetalActive = yrMetalConflict;
-
-        // 季度地支冲动流年地支 / 原局月日支
+        let qMod = 0, qClashYear = false, qClashNatal = false, qMetalActive = yrMetalConflict;
         if (qm.zhis.some(z => isChong(z, yz))) { qMod += 0.45; qClashYear = true; }
-        if (qm.zhis.some(z => isChong(z, bazi.pillars[2].zhiIdx) || isChong(z, bazi.pillars[1].zhiIdx))) {
-          qMod += 0.40;
-          qClashNatal = true;
-        }
+        if (qm.zhis.some(z => isChong(z, bazi.pillars[2].zhiIdx) || isChong(z, bazi.pillars[1].zhiIdx))) { qMod += 0.40; qClashNatal = true; }
         const qClash = qClashYear || qClashNatal;
         const qDoubleClash = qClashYear && qClashNatal;
 
-        // 升级 2：独立最高优先级判定“喜用神犯旺激怒”（彻底移出 !qClash 死分支）
         const qAttackTarget = WX_ORDER[(WX_IDX[qm.wx] + 2) % 5];
-        const qProvokesDominant = Boolean(
-          yrSuperStrongWx &&
-          qAttackTarget === yrSuperStrongWx &&
-          (bazi.primaryUseful.includes(qm.wx) || qClash) &&
-          (qClash || yrGanWx === yrZhiWx)
-        );
+        const qProvokesDominant = Boolean(yrSuperStrongWx && qAttackTarget === yrSuperStrongWx && (bazi.primaryUseful.includes(qm.wx) || qClash) && (qClash || yrGanWx === yrZhiWx));
 
         let focusWx = weakWx;
         let somaticMode = 'normal';
@@ -2244,98 +2192,61 @@ function computeThreeDecadeHealth(bazi) {
         if (qProvokesDominant) {
           qMod += 0.72 + (qDoubleClash ? 0.28 : 0) + (dyYrChuan ? 0.22 : 0);
           focusWx = qm.wx;
-          if (qm.wx === '水' && qAttackTarget === '火') {
-            somaticMode = 'water_fire_provoke';
-            qMetalActive = true; // 水火蒸腾上熏肺金与口腔，兼顾牙科/咽喉主动干预提示
-          } else if (qm.wx === '火' && qAttackTarget === '水') {
-            somaticMode = 'fire_water_provoke';
-          } else {
-            somaticMode = 'element_provoke';
-          }
+          if (qm.wx === '水' && qAttackTarget === '火') { somaticMode = 'water_fire_provoke'; qMetalActive = true; }
+          else if (qm.wx === '火' && qAttackTarget === '水') somaticMode = 'fire_water_provoke';
+          else somaticMode = 'element_provoke';
         } else if (bazi.avoidElements.includes(qm.wx)) {
-          qMod += 0.65;
-          focusWx = qAttackTarget;
+          qMod += 0.65; focusWx = qAttackTarget;
         } else if (qm.wx === domWx && bazi.dominantWx.pct >= 30) {
-          qMod += 0.45;
-          focusWx = domKeWx;
+          qMod += 0.45; focusWx = domKeWx;
         } else if (qAttackTarget === weakWx) {
-          qMod += 0.42;
-          focusWx = weakWx;
+          qMod += 0.42; focusWx = weakWx;
         } else if (bazi.primaryUseful.includes(qm.wx) && !qClash) {
-          qMod -= 0.50;
-          focusWx = qm.wx;
+          qMod -= 0.50; focusWx = qm.wx;
         } else {
-          qMod += (qIdx === 1 || qIdx === 3) ? 0.12 : -0.08;
-          focusWx = qm.wx;
+          qMod += (qIdx === 1 || qIdx === 3) ? 0.12 : -0.08; focusWx = qm.wx;
         }
 
-        // 升级 3：湿土焖火 / 燥土阻水 季度分流（避免湿土大运 Q1–Q2 误报急性高烧峰）
         if (isWetEarthDampenFire) {
-          if (qm.q === 2) {
-            qMod -= 0.45;
-            focusWx = '土';
-            somaticMode = 'wet_earth_fire_stagnation';
-          } else if (qm.q === 1 && !qProvokesDominant) {
-            qMod -= 0.15;
-            focusWx = '土';
-            somaticMode = 'wet_earth_fire_stagnation';
-          } else if (qm.q === 3 && !qProvokesDominant) {
-            qMod += 0.10;
-            focusWx = '土';
-            somaticMode = 'wet_earth_fire_stagnation';
-          }
+          if (qm.q === 2) { qMod -= 0.45; focusWx = '土'; somaticMode = 'wet_earth_fire_stagnation'; }
+          else if (qm.q === 1 && !qProvokesDominant) { qMod -= 0.15; focusWx = '土'; somaticMode = 'wet_earth_fire_stagnation'; }
+          else if (qm.q === 3 && !qProvokesDominant) { qMod += 0.10; focusWx = '土'; somaticMode = 'wet_earth_fire_stagnation'; }
         } else {
-          if (qm.q === 2 && (bazi.isSummer || bazi.wxPct['火'] + bazi.wxPct['土'] >= 50) && (yrGanWx === '火' || yrZhiWx === '火')) {
-            qMod += 0.42;
-            focusWx = '水';
-          }
+          if (qm.q === 2 && (bazi.isSummer || bazi.wxPct['火'] + bazi.wxPct['土'] >= 50) && (yrGanWx === '火' || yrZhiWx === '火')) { qMod += 0.42; focusWx = '水'; }
         }
 
         if (isDryEarthBlockWater) {
-          if (qm.q === 4 && !qProvokesDominant) {
-            qMod -= 0.35;
-            focusWx = '土';
-            somaticMode = 'dry_earth_water_block';
-          }
+          if (qm.q === 4 && !qProvokesDominant) { qMod -= 0.35; focusWx = '土'; somaticMode = 'dry_earth_water_block'; }
         } else {
-          if (qm.q === 4 && (bazi.isWinter || bazi.wxPct['水'] >= 32) && (yrGanWx === '水' || yrZhiWx === '水')) {
-            qMod += 0.38;
-            focusWx = '火';
-          }
+          if (qm.q === 4 && (bazi.isWinter || bazi.wxPct['水'] >= 32) && (yrGanWx === '水' || yrZhiWx === '水')) { qMod += 0.38; focusWx = '火'; }
         }
 
-        // 升级 3：丑未戌三刑 / 四库冲刑在秋季金旺(Q3)与初冬(Q4)土金交战集中落地
-        if (yrEarthMetalPunish && (qm.q === 3 || qm.q === 4)) {
-          qMod += (qm.q === 3 ? 0.62 : 0.42);
-          qMetalActive = true;
-          if (somaticMode === 'normal') {
-            somaticMode = 'earth_metal_dental_bone';
-            focusWx = '金';
-          }
+        if (yrEarthMetalPunish) {
+          if (qm.q === 3 || qm.q === 4) { qMod += (qm.q === 3 ? 0.55 : 0.35); qMetalActive = true; }
+          if (somaticMode === 'normal') { somaticMode = 'earth_metal_dental_bone'; focusWx = '土'; }
+        }
+        if (yrWaterFireDetonate) {
+          if (qm.q === 2 || qm.q === 4) qMod += 0.12;
+          if (somaticMode === 'normal') { somaticMode = 'water_fire_detonate'; focusWx = '火'; }
         }
 
         if (qm.wx === '金' && (qClash || yrAcuteFlag)) qMetalActive = true;
 
-        // 微小节律差异，避免相邻无冲季度完全水平
         const harmonic = ((yr * 7 + qIdx * 3 + dy.zhiIdx) % 5 - 2) * 0.06;
         qMod = Math.max(-0.68, Math.min(2.15, qMod + harmonic));
 
         const rawScore = macroBase + yearMod + qMod;
         const score = Math.max(1.4, Math.min(9.5, Math.round(rawScore * 10) / 10));
 
-        // 4 级清晰区间：1.0-4.4 平稳舒适 / 4.5-6.4 慢性损耗 / 6.5-7.9 高敏应激 / 8.0-10.0 重点防护
         let levelLabel = '平稳舒适', levelColor = 'emerald';
         if (score >= 8.0) { levelLabel = '重点防护'; levelColor = 'rose'; }
         else if (score >= 6.5) { levelLabel = '高敏应激'; levelColor = 'orange'; }
         else if (score >= 4.5) { levelLabel = '慢性损耗'; levelColor = 'amber'; }
 
         const modeDetail = dynamicSomaticModes[somaticMode] || null;
-        const isAcuteType = (qProvokesDominant || yrAcuteFlag || qClash) && score >= 6.4 && somaticMode !== 'wet_earth_fire_stagnation';
-        const natureText = modeDetail
-          ? modeDetail.natureOverride
-          : (isAcuteType ? '急性应激 / 节奏波动偏快' : (score >= 4.5 ? '慢性积劳 / 代谢缓耗' : '平稳修复 / 状态顺滑'));
+        const isAcuteType = (yrWaterFireDetonate || qProvokesDominant || yrAcuteFlag || qClash) && score >= 6.4 && somaticMode !== 'wet_earth_fire_stagnation';
+        const natureText = modeDetail ? modeDetail.natureOverride : (isAcuteType ? '急性应激 / 节奏波动偏快' : (score >= 4.5 ? '慢性积劳 / 代谢缓耗' : '平稳修复 / 状态顺滑'));
 
-        // 3 个具体生理维度标签（随动态症状模式联动微调）
         const ratePill = (val) => val >= 7.8
           ? { text: '重点留意', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200' }
           : (val >= 6.3
@@ -2344,52 +2255,30 @@ function computeThreeDecadeHealth(bazi) {
               ? { text: '轻度劳累', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' }
               : { text: '平稳舒适', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200' }));
 
-        const sleepVal = score + (somaticMode === 'water_fire_provoke' || somaticMode === 'fire_water_provoke' ? 0.65 : (qm.wx === '火' || isAcuteType ? 0.35 : -0.35));
-        const metabVal = score + (somaticMode === 'wet_earth_fire_stagnation' || somaticMode === 'dry_earth_water_block' ? 0.70 : (bazi.wxPct['土'] >= 28 || qm.wx === '土' || qm.q === 3 ? 0.30 : -0.25));
-        const immunVal = score + (somaticMode === 'water_fire_provoke' || somaticMode === 'earth_metal_dental_bone' ? 0.55 : (qm.wx === '金' || qm.wx === '水' || qClash ? 0.30 : -0.30));
+        const sleepVal = score + (somaticMode === 'water_fire_detonate' || somaticMode === 'water_fire_provoke' || somaticMode === 'fire_water_provoke' ? 0.65 : (qm.wx === '火' || isAcuteType ? 0.35 : -0.35));
+        const metabVal = score + (somaticMode === 'wet_earth_fire_stagnation' || somaticMode === 'earth_metal_dental_bone' || somaticMode === 'dry_earth_water_block' ? 0.65 : (bazi.wxPct['土'] >= 28 || qm.wx === '土' || qm.q === 3 ? 0.30 : -0.25));
+        const immunVal = score + (somaticMode === 'water_fire_provoke' || somaticMode === 'earth_metal_dental_bone' ? 0.50 : (qm.wx === '金' || qm.wx === '水' || qClash ? 0.30 : -0.30));
 
         const baseBodyInfo = wxBodyDetail[focusWx];
         const activeBodyInfo = modeDetail || baseBodyInfo;
         const somaticExtra = yrSomaticTags.size > 0 ? CLASH_SOMATIC_DB[Array.from(yrSomaticTags)[0]] : '';
 
         let proactiveAdvice = activeBodyInfo.care;
-        if (somaticMode === 'earth_metal_dental_bone') {
-          proactiveAdvice = activeBodyInfo.care;
-        } else if (qMetalActive && score >= 6.4) {
+        if (somaticMode !== 'earth_metal_dental_bone' && somaticMode !== 'water_fire_detonate' && qMetalActive && score >= 6.4) {
           proactiveAdvice = `${activeBodyInfo.care} 若您本季度原本计划安排年度体检抽血、洗牙补牙、拔牙处理或理疗针灸，这类正规医疗干预本身就是非常良性的“主动应象”，请安心配合专业医生，不必因顾虑而拖延。`;
         }
 
         const qEvents = [...yearEvents];
-        if (qProvokesDominant) {
-          qEvents.push(`${qm.season}${qm.wx}气反激极旺${yrSuperStrongWx}气（喜用犯旺激怒）`);
-        }
+        if (qProvokesDominant) qEvents.push(`${qm.season}${qm.wx}气反激极旺${yrSuperStrongWx}气（喜用犯旺激怒）`);
 
         points.push({
-          idx: globalIdx,
-          year: yr,
-          age,
-          yearGZ: yrGZ,
-          quarter: qm.name,
-          label: `${yr} ${qm.name}`,
-          season: qm.season,
-          seasonWx: qm.wx,
-          score,
-          levelLabel,
-          levelColor,
-          isAcuteType,
-          somaticMode,
-          natureText,
-          focusWx,
-          focusSysName: activeBodyInfo.sysName,
+          idx: globalIdx, year: yr, age, yearGZ: yrGZ, quarter: qm.name, label: `${yr} ${qm.name}`,
+          season: qm.season, seasonWx: qm.wx, score, levelLabel, levelColor, isAcuteType, somaticMode,
+          natureText, focusWx, focusSysName: activeBodyInfo.sysName,
           bodyParts: `${activeBodyInfo.parts}；兼顾${qm.season}常见之${qm.seasonalHint}`,
-          somaticExtra,
-          yearEvents: qEvents,
-          travelTip: isAcuteType
-            ? `${activeBodyInfo.travel}；本季度精力波动偏快，务必避开熬夜赶路与疲劳驾驶。`
-            : `${activeBodyInfo.travel}，日常出行整体可控，重在保持作息平稳。`,
-          careTip: activeBodyInfo.care,
-          proactiveAdvice,
-          hasProactiveMedical: qMetalActive && score >= 6.4,
+          somaticExtra, yearEvents: qEvents,
+          travelTip: isAcuteType ? `${activeBodyInfo.travel}；本季度精力波动偏快，务必避开熬夜赶路与疲劳驾驶。` : `${activeBodyInfo.travel}，日常出行整体可控，重在保持作息平稳。`,
+          careTip: activeBodyInfo.care, proactiveAdvice, hasProactiveMedical: qMetalActive && score >= 6.4,
           pills: [
             { name: '睡眠与神经', ...ratePill(sleepVal) },
             { name: '脾胃与代谢', ...ratePill(metabVal) },
@@ -2399,7 +2288,6 @@ function computeThreeDecadeHealth(bazi) {
       });
     }
 
-    // 找出十年最高峰值（#1 Peak）以及不同年份的 1–2 个次高峰（score >= 7.1）
     const peakPoint = points.reduce((best, p) => (p.score > best.score ? p : best), points[0]);
     const secondaryPeaks = [];
     const usedYears = new Set([peakPoint.year]);
@@ -2410,48 +2298,26 @@ function computeThreeDecadeHealth(bazi) {
       }
     });
 
-    // 十年均值与整体节奏标签
     const avgScore = points.reduce((s, p) => s + p.score, 0) / points.length;
     let rhythmBadge = { text: '整体平稳', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200' };
-    if (avgScore >= 6.3 || peakPoint.score >= 8.5) {
-      rhythmBadge = { text: '重点养护期', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-200' };
-    } else if (avgScore >= 5.4 || peakPoint.score >= 7.6) {
-      rhythmBadge = { text: '波动偏高', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-200' };
-    } else if (avgScore >= 4.4) {
-      rhythmBadge = { text: '温和缓耗', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' };
-    }
+    if (avgScore >= 6.3 || peakPoint.score >= 8.5) rhythmBadge = { text: '重点养护期', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-200' };
+    else if (avgScore >= 5.4 || peakPoint.score >= 7.6) rhythmBadge = { text: '波动偏高', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-200' };
+    else if (avgScore >= 4.4) rhythmBadge = { text: '温和缓耗', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' };
 
-    // 2 句简洁直白的十年基线变化总结
     let shiftLine1 = '';
-    if (bazi.primaryUseful.includes(dy.zhiWx)) {
-      shiftLine1 = `步入「${dy.pillar}大运」后，环境气场引入您喜用的「${dy.zhiWx}」元素，对原局寒暖偏性起到明显缓冲作用，这十年身体的基础修复能力与舒适度相对占优。`;
-    } else if (bazi.avoidElements.includes(dy.zhiWx)) {
-      shiftLine1 = `步入「${dy.pillar}大运」后，「${dy.zhiWx}」气进一步加重了原局的偏性负荷，这十年精力消耗偏快，日常更需要主动做好作息留白与代谢管理。`;
-    } else {
-      shiftLine1 = `步入「${dy.pillar}大运」后，整体五行格局转为以「${dy.ganWx}${dy.zhiWx}」为主导的平稳过渡态，体质起伏主要随具体年份和四季冷暖而变化。`;
-    }
+    if (bazi.primaryUseful.includes(dy.zhiWx)) shiftLine1 = `步入「${dy.pillar}大运」后，环境气场引入您喜用的「${dy.zhiWx}」元素，对原局寒暖偏性起到明显缓冲作用，这十年身体的基础修复能力与舒适度相对占优。`;
+    else if (bazi.avoidElements.includes(dy.zhiWx)) shiftLine1 = `步入「${dy.pillar}大运」后，「${dy.zhiWx}」气进一步加重了原局的偏性负荷，这十年精力消耗偏快，日常更需要主动做好作息留白与代谢管理。`;
+    else shiftLine1 = `步入「${dy.pillar}大运」后，整体五行格局转为以「${dy.ganWx}${dy.zhiWx}」为主导的平稳过渡态，体质起伏主要随具体年份和四季冷暖而变化。`;
+
     const shiftLine2 = dyClashes.length > 0
       ? `由于本步大运${dyClashes.slice(0, 2).join('、')}，生活节奏变动感偏强，关键在于守住睡眠规律并在波峰年份提前安排深度体检。`
       : `本步大运与原局地支配合相对柔和，只要在标注出的高风险窗口避开连轴熬夜，整体可稳健度过。`;
 
-    // 针对该十年最高峰的深度解析文案（结合具体引动事件，避免千篇一律）
     const peakReasonStr = peakPoint.yearEvents.length > 0
       ? `这一窗口集中叠加了「${peakPoint.yearEvents.slice(0, 3).join(' + ')}」，再配合${peakPoint.season}「${peakPoint.seasonWx}」气触发，使该季度成为这十年里身体承压最显性的节点。`
       : `这一窗口处于「${dy.pillar}大运」与「${peakPoint.yearGZ}流年」五行偏性共振处，叠加${peakPoint.season}季节转换，最容易在不知不觉中累积深层疲劳。`;
 
-    return {
-      decIdx,
-      roleLabel: roleLabels[decIdx],
-      isCurrentDecade: decIdx === 0 && !notEnteredFirst,
-      dy,
-      rhythmBadge,
-      summaryText: `${shiftLine1}${shiftLine2}`,
-      points,
-      currentMarkerIndex,
-      peakPoint,
-      secondaryPeaks,
-      peakReasonStr
-    };
+    return { decIdx, roleLabel: roleLabels[decIdx], isCurrentDecade: decIdx === 0 && !notEnteredFirst, dy, rhythmBadge, summaryText: `${shiftLine1}${shiftLine2}`, points, currentMarkerIndex, peakPoint, secondaryPeaks, peakReasonStr };
   });
 }
 

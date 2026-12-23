@@ -103,7 +103,7 @@
         <span>·</span>
         <span>三十年健康趋势</span>
         <span>·</span>
-        <span>v5.0 动态引擎</span>
+        <span>v6.0 动态引擎</span>
       </div>
 
       <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wider text-stone-900 dark:text-stone-50">
@@ -444,7 +444,7 @@
     </div>
 
     <footer class="no-print text-center text-xs text-stone-400 dark:text-stone-500 py-5">
-      Vikivi Manase 四柱排盘与健康分析 v5.0 · 纯前端本地演算
+      Vikivi Manase 四柱排盘与健康分析 v6.0 · 纯前端本地演算
     </footer>
   </div>
 
@@ -1620,6 +1620,45 @@ function detectTriads(zhiArr) {
   return res;
 }
 
+function detectSanHui(zhiArr) {
+  const set = new Set(zhiArr);
+  const res = [];
+  if (set.has(2) && set.has(3) && set.has(4)) res.push({ name: '寅卯辰三会木局', wx: '木' });
+  if (set.has(5) && set.has(6) && set.has(7)) res.push({ name: '巳午未三会火局', wx: '火' });
+  if (set.has(8) && set.has(9) && set.has(10)) res.push({ name: '申酉戌三会金局', wx: '金' });
+  if (set.has(11) && set.has(0) && set.has(1)) res.push({ name: '亥子丑三会水局', wx: '水' });
+  return res;
+}
+
+// 检测紧贴半合局（必须含中神 子/午/卯/酉 且两支紧贴；若同五行已成三合或三会则不重复叠加）
+function detectHalfTriads(pillars, existingComboWxSet) {
+  const rules = [
+    { pair: [2, 6], name: '寅午半合火局', wx: '火', leadWx: ['火', '木'] },
+    { pair: [6, 10], name: '午戌半合火局', wx: '火', leadWx: ['火', '土'] },
+    { pair: [8, 0], name: '申子半合水局', wx: '水', leadWx: ['水', '金'] },
+    { pair: [0, 4], name: '子辰半合水局', wx: '水', leadWx: ['水', '土'] },
+    { pair: [5, 9], name: '巳酉半合金局', wx: '金', leadWx: ['金', '土'] },
+    { pair: [9, 1], name: '酉丑半合金局', wx: '金', leadWx: ['金', '土'] },
+    { pair: [11, 3], name: '亥卯半合木局', wx: '木', leadWx: ['木', '水'] },
+    { pair: [3, 7], name: '卯未半合木局', wx: '木', leadWx: ['木', '水'] }
+  ];
+  const stemWxList = pillars.map(p => p.ganWx);
+  const found = [];
+  const usedWx = new Set(existingComboWxSet || []);
+  for (let i = 0; i < pillars.length - 1; i++) {
+    const a = pillars[i].zhiIdx, b = pillars[i + 1].zhiIdx;
+    for (const r of rules) {
+      if (usedWx.has(r.wx)) continue;
+      if ((a === r.pair[0] && b === r.pair[1]) || (a === r.pair[1] && b === r.pair[0])) {
+        const hasLead = stemWxList.some(w => r.leadWx.includes(w));
+        found.push({ name: r.name, wx: r.wx, bonus: hasLead ? 8 : 6 });
+        usedWx.add(r.wx);
+      }
+    }
+  }
+  return found;
+}
+
 /* ============================================================================
  * 六、模块 A 引擎：四柱、静默高阶五行平衡、60甲子交叉画像、原局健康优劣
  * ============================================================================ */
@@ -1723,21 +1762,55 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
     isKongWang: xunKong.includes(a.zhiIdx)
   }));
 
-  // 4. 静默高阶五行打分（兼容四柱/三柱自动归一化 + 燥湿土精细区分 + 5 档旺衰 + 扶抑调候通关融合）
+  // 4. v6.0 静默高阶五行打分（三合/三会/紧贴半合 + 孤令受克泄冲折损 + 非月令多根通气 + 燥湿土修正 + 夏冬调候反推）
   const wxWeight = { '木': 0, '火': 0, '土': 0, '金': 0, '水': 0 };
   const branchWeights = unknownTime ? [12, 42, 18] : [12, 42, 18, 12];
   const stemWeights = unknownTime ? [4, 5, 3] : [4, 5, 3, 4];
 
+  const natalBranches = pillars.map(p => p.zhiIdx);
+  const natalTriads = detectTriads(natalBranches);
+  const natalSanHui = detectSanHui(natalBranches);
+  const comboWxSet = new Set([...natalTriads.map(t => t.wx), ...natalSanHui.map(t => t.wx)]);
+  const natalHalfTriads = detectHalfTriads(pillars, comboWxSet);
+
+  // 孤令折损判定：月支本气在天干无透出、他支无本气根或生源，且遭邻柱克/泄/冲/盖头时，静态42分按实际受制程度折损
+  const monthP = pillars[1];
+  const mMainWx = monthP.hidden[0].wx;
+  const mResWx = WX_ORDER[(WX_IDX[mMainWx] + 4) % 5];
+  const mHasStemSupport = pillars.some(p => p.ganWx === mMainWx || p.ganWx === mResWx);
+  const mHasOtherBranchSupport = pillars.some((p, idx) => idx !== 1 && (p.hidden[0].wx === mMainWx || p.hidden[0].wx === mResWx))
+    || natalTriads.some(t => t.wx === mMainWx)
+    || natalSanHui.some(t => t.wx === mMainWx)
+    || natalHalfTriads.some(t => t.wx === mMainWx);
+
+  let monthAttenuation = 1.0;
+  if (!mHasStemSupport && !mHasOtherBranchSupport) {
+    let mPressure = 0;
+    if (monthP.ganWx !== mMainWx && monthP.ganWx !== mResWx) mPressure += 1; // 盖头消耗/克制
+    pillars.forEach((p, idx) => {
+      if (idx === 1) return;
+      const bWx = p.hidden[0].wx;
+      const isAdj = (idx === 0 || idx === 2);
+      if (isChong(p.zhiIdx, monthP.zhiIdx)) mPressure += 1;
+      else if (isAdj && bWx !== mMainWx && bWx !== mResWx) mPressure += 1;
+    });
+    if (mPressure >= 2) {
+      const discount = Math.min(0.32, 0.14 + (mPressure - 1) * 0.09);
+      monthAttenuation = 1.0 - discount;
+    }
+  }
+  const effBranchWeights = branchWeights.map((w, idx) => idx === 1 ? w * monthAttenuation : w);
+
   pillars.forEach((p, idx) => {
     wxWeight[p.ganWx] += stemWeights[idx];
-    const bw = branchWeights[idx];
+    const bw = effBranchWeights[idx];
     const ratios = p.hidden.length === 1 ? [1.0] : (p.hidden.length === 2 ? [0.72, 0.28] : [0.62, 0.24, 0.14]);
     p.hidden.forEach((h, hi) => { wxWeight[h.wx] += bw * ratios[hi]; });
   });
 
-  const natalBranches = pillars.map(p => p.zhiIdx);
-  const natalTriads = detectTriads(natalBranches);
   natalTriads.forEach(t => { wxWeight[t.wx] += 10; });
+  natalSanHui.forEach(t => { wxWeight[t.wx] += 12; });
+  natalHalfTriads.forEach(t => { wxWeight[t.wx] += t.bonus; });
 
   const totalW = Object.values(wxWeight).reduce((a, b) => a + b, 0);
   const wxPct = {};
@@ -1762,7 +1835,7 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   pillars.forEach((p, idx) => {
     const earthInP = p.hidden.reduce((acc, h, hi) => {
       const ratios = p.hidden.length === 1 ? [1.0] : (p.hidden.length === 2 ? [0.72, 0.28] : [0.62, 0.24, 0.14]);
-      return h.wx === '土' ? acc + branchWeights[idx] * ratios[hi] : acc;
+      return h.wx === '土' ? acc + effBranchWeights[idx] * ratios[hi] : acc;
     }, 0);
     if (p.zhi === '未' || p.zhi === '戌') dryEarthPts += earthInP;
     if (p.zhi === '辰' || p.zhi === '丑') wetEarthPts += earthInP;
@@ -1773,24 +1846,38 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   const isSpring = [2, 3, 4].includes(monthZhiIdx);
   const isAutumn = [8, 9, 10].includes(monthZhiIdx);
 
+  const monthIsStrongRoot = (pillars[1].hidden[0].wx === dmWx);
   if (dmWx === '火') {
     if (dryEarthPts > 0) supportScore += (dryEarthPts / totalW) * 100 * 0.52;
     if (wetEarthPts > 0) supportScore -= (wetEarthPts / totalW) * 100 * 0.25;
-    if (pillars[1].changSheng === '临官' || pillars[1].changSheng === '帝旺') supportScore += 6.5;
+    if (monthIsStrongRoot) supportScore += 6.5;
   } else if (dmWx === '水') {
     if (wetEarthPts > 0) supportScore += (wetEarthPts / totalW) * 100 * 0.50;
     if (dryEarthPts > 0) supportScore -= (dryEarthPts / totalW) * 100 * 0.28;
-    if (pillars[1].changSheng === '临官' || pillars[1].changSheng === '帝旺') supportScore += 6.0;
+    if (monthIsStrongRoot) supportScore += 6.0;
   } else if (dmWx === '金') {
     if (dryEarthPts > 0 && (isSummer || wxPct['火'] >= 24)) supportScore -= (dryEarthPts / totalW) * 100 * 0.45;
     if (wetEarthPts > 0 && !isWinter) supportScore += (wetEarthPts / totalW) * 100 * 0.20;
-    if (pillars[1].changSheng === '临官' || pillars[1].changSheng === '帝旺') supportScore += 5.5;
+    if (monthIsStrongRoot) supportScore += 5.5;
   } else if (dmWx === '木') {
     if (natalBranches.includes(4)) supportScore += 3.5;
-    if (pillars[1].changSheng === '临官' || pillars[1].changSheng === '帝旺') supportScore += 5.5;
+    if (monthIsStrongRoot) supportScore += 5.5;
   } else if (dmWx === '土') {
     if (isSummer && dryEarthPts > 0) supportScore += 4.5;
     if (isWinter && wetEarthPts > 0) supportScore -= 3.0;
+  }
+
+  // 非月令多根党众加成（解决「失令但得地得势」被误判偏弱的问题，按地支本气实根计算，规避阴干长生误判）
+  let nonMonthDmRoots = 0, nonMonthResRoots = 0;
+  pillars.forEach((p, idx) => {
+    if (idx === 1) return;
+    if (p.hidden[0].wx === dmWx) nonMonthDmRoots++;
+    else if (p.hidden[0].wx === resWx) nonMonthResRoots++;
+  });
+  let multiRootBonus = 0;
+  if (!monthIsStrongRoot && (nonMonthDmRoots + nonMonthResRoots >= 2)) {
+    multiRootBonus = Math.min(7.5, nonMonthDmRoots * 2.2 + nonMonthResRoots * 1.5);
+    supportScore += multiRootBonus;
   }
 
   let strengthTier = '中和';
@@ -1800,11 +1887,25 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   else if (supportScore < 62) strengthTier = '中和偏强';
   else strengthTier = '偏强';
 
-  // 融合扶抑 + 调候 + 通关得出绝不自相矛盾的调和方向
+  // v6.0：夏冬原局自成调候反推检测（冬月木火成势不盲目补火、夏月金水成片不盲目补水）
+  const isWinterWarmOrHot = isWinter && (
+    wxPct['火'] >= 30 ||
+    (wxPct['火'] + wxPct['木'] >= 48 && wxPct['火'] >= 22) ||
+    (dmWx === '火' && ['中和偏强', '偏强'].includes(strengthTier) && wxPct['火'] >= 25)
+  );
+  const isSummerCoolOrWet = isSummer && (
+    wxPct['水'] >= 32 ||
+    (wxPct['水'] + wxPct['金'] >= 52 && wxPct['水'] >= 22) ||
+    (dmWx === '水' && ['中和偏强', '偏强'].includes(strengthTier) && wxPct['水'] >= 26)
+  );
+  const needsSummerCool = isSummer && !isSummerCoolOrWet;
+  const needsWinterWarm = isWinter && !isWinterWarmOrHot;
+
+  // 融合扶抑 + 真实寒暖调候 + 病药通关
   const officialStemsCount = pillars.filter(p => !p.isDay && STEM_WX[p.ganIdx] === offWx).length;
   let primaryUseful = [], bufferUseful = [], avoidElements = [];
 
-  if (isSummer) {
+  if (needsSummerCool) {
     if (dmWx === '火') {
       if (['偏强', '中和偏强', '中和'].includes(strengthTier)) {
         primaryUseful = ['水', '金'];
@@ -1824,7 +1925,7 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
         avoidElements = ['火'];
       }
     }
-  } else if (isWinter) {
+  } else if (needsWinterWarm) {
     primaryUseful = ['火'];
     if (strengthTier === '偏弱' || strengthTier === '中和偏弱') {
       bufferUseful = [resWx, dmWx].filter(x => x !== '水' && x !== '火');
@@ -1834,16 +1935,37 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
       avoidElements = ['水'];
     }
   } else {
+    // 春秋两季，或冬月已暖燥 / 夏月已寒湿：回归真实扶抑与病药通关
     if (strengthTier === '偏强' || strengthTier === '中和偏强') {
-      primaryUseful = [outWx, weaWx, offWx].slice(0, 2);
-      avoidElements = [dmWx, resWx];
+      if (dmWx === '火' && (isWinterWarmOrHot || wxPct['火'] >= 32)) {
+        // 木火偏旺成势：首重金水通关润局（金发水源兼泄土），辅以湿土，忌再补火木
+        primaryUseful = wxPct['金'] <= 14 ? ['金', '水'] : ['水', '金'];
+        bufferUseful = wxPct['土'] <= 22 ? ['土'] : [];
+        avoidElements = ['火', '木'];
+      } else if (dmWx === '水' && (isSummerCoolOrWet || wxPct['水'] >= 34)) {
+        // 金水偏旺成势：首重木火疏泄暖局，辅以土制，忌再补水金
+        primaryUseful = wxPct['木'] <= 14 ? ['木', '火'] : ['火', '木'];
+        bufferUseful = wxPct['土'] <= 22 ? ['土'] : [];
+        avoidElements = ['水', '金'];
+      } else {
+        primaryUseful = [outWx, weaWx, offWx].slice(0, 2);
+        avoidElements = [dmWx, resWx];
+      }
     } else if (strengthTier === '中和') {
-      primaryUseful = [resWx, outWx];
-      const topWx = WX_ORDER.slice().sort((a, b) => wxPct[b] - wxPct[a])[0];
-      const minWx = WX_ORDER.slice().sort((a, b) => wxPct[a] - wxPct[b])[0];
-      const keMinWx = WX_ORDER[(WX_IDX[minWx] + 3) % 5];
-      const dynAvoid = wxPct[topWx] >= 26 ? topWx : keMinWx;
-      avoidElements = primaryUseful.includes(dynAvoid) ? [offWx] : [dynAvoid];
+      if (isWinterWarmOrHot && wxPct['火'] >= 32) {
+        primaryUseful = wxPct['金'] <= 12 ? ['金', '水'] : ['水', '金'];
+        avoidElements = ['火'];
+      } else if (isSummerCoolOrWet && wxPct['水'] >= 32) {
+        primaryUseful = ['火', '木'];
+        avoidElements = ['水'];
+      } else {
+        primaryUseful = [resWx, outWx];
+        const topWx = WX_ORDER.slice().sort((a, b) => wxPct[b] - wxPct[a])[0];
+        const minWx = WX_ORDER.slice().sort((a, b) => wxPct[a] - wxPct[b])[0];
+        const keMinWx = WX_ORDER[(WX_IDX[minWx] + 3) % 5];
+        const dynAvoid = wxPct[topWx] >= 26 ? topWx : keMinWx;
+        avoidElements = primaryUseful.includes(dynAvoid) ? [offWx] : [dynAvoid];
+      }
     } else {
       primaryUseful = [resWx, dmWx];
       avoidElements = [offWx];
@@ -1854,6 +1976,9 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   if (wxPct['金'] >= 26 && wxPct['木'] >= 24 && wxPct['水'] <= 12 && !primaryUseful.includes('水')) {
     bufferUseful = [...new Set([...bufferUseful, '水'])];
   }
+  primaryUseful = [...new Set(primaryUseful)];
+  bufferUseful = [...new Set(bufferUseful.filter(x => !primaryUseful.includes(x)))];
+  avoidElements = [...new Set(avoidElements.filter(x => !primaryUseful.includes(x)))];
 
   const sortedWx = WX_ORDER.map(w => ({ wx: w, pct: wxPct[w] })).sort((a, b) => b.pct - a.pct);
   const dominantWx = sortedWx[0];
@@ -1893,9 +2018,9 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   const getTG = (k) => tgScore[k] || 0;
   const matchedCombos = [];
 
-  if ((wxPct['火'] + wxPct['土'] >= 55 || (isSummer && wxPct['火'] >= 28)) && wxPct['水'] <= 20) matchedCombos.push('火炎土燥');
+  if ((wxPct['火'] + wxPct['土'] >= 55 || (needsSummerCool && wxPct['火'] >= 28)) && wxPct['水'] <= 20) matchedCombos.push('火炎土燥');
   if (wxPct['土'] >= 32 && wxPct['金'] <= 18) matchedCombos.push('土厚埋金');
-  if (isWinter && (wxPct['水'] + wxPct['金'] >= 52) && wxPct['火'] <= 15) matchedCombos.push('水冷金寒');
+  if (needsWinterWarm && (wxPct['水'] + wxPct['金'] >= 52) && wxPct['火'] <= 15) matchedCombos.push('水冷金寒');
   if (wxPct['金'] >= 26 && wxPct['木'] >= 24 && wxPct['水'] <= 12) matchedCombos.push('金木交战');
   if (wxPct['水'] >= 22 && wxPct['木'] >= 24 && wxPct['土'] <= 22 && !isWinter) matchedCombos.push('水木清华');
 
@@ -1970,9 +2095,11 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   } else if (secondWeakWx.pct <= 14) {
     vulnerabilities.push(`<strong>次级易敏（${organSys[secondWeakWx.wx].name}）：</strong>「${secondWeakWx.wx}」气偏少（${secondWeakWx.pct}%），在换季或高压期容易出现${organSys[secondWeakWx.wx].weak}。`);
   }
-  if (isSummer && wxPct['水'] <= 20) {
+  if (needsSummerCool && wxPct['水'] <= 20) {
     vulnerabilities.push('<strong>燥热失衡倾向：</strong>生于炎夏而水润偏少，熬夜、重油辣或情绪急躁时极易内热堆积，表现为口干咽燥、浅眠或隐性炎症偏频。');
-  } else if (isWinter && wxPct['火'] <= 18) {
+  } else if (isWinterWarmOrHot && wxPct['火'] >= 30) {
+    vulnerabilities.push('<strong>木火偏亢倾向：</strong>虽生于冬月，但原局木火联手成势、阳气偏旺，熬夜、重油辣或情绪急躁时仍易内热上火、睡眠偏浅或血压微循环波动。');
+  } else if (needsWinterWarm && wxPct['火'] <= 18) {
     vulnerabilities.push('<strong>寒湿偏重倾向：</strong>生于寒冬而阳气偏微，畏寒手脚凉、微循环偏慢与关节受潮是长期核心留意点。');
   }
   if (natalSomaticKeys.size > 0) {
@@ -1982,10 +2109,10 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
 
   // (3) 原局调养总纲
   let climateCare = '', routineCare = '', sportCare = '';
-  if (isSummer || (wxPct['火'] + wxPct['土'] >= 54)) {
-    climateCare = '寒暖调理重在「润燥降温」：日常保证充足温白开水，饮食偏清润少炸烤，夏季和空调干燥房注意保湿与防脱水。';
-    sportCare = '运动首选游泳、慢跑、八段锦或傍晚快走等舒缓出汗项目，避免盛夏正午剧烈暴汗消耗心阴。';
-  } else if (isWinter || (wxPct['水'] >= 34 && wxPct['火'] <= 16)) {
+  if (needsSummerCool || isWinterWarmOrHot || wxPct['火'] >= 32 || (wxPct['火'] + wxPct['土'] >= 54 && wxPct['水'] <= 24)) {
+    climateCare = '寒暖调理重在「清润降燥」：日常保证充足温白开水，饮食偏清润少炸烤与过量辛辣，干燥环境和熬夜后及时补水护阴。';
+    sportCare = '运动首选游泳、慢跑、八段锦或傍晚快走等舒缓出汗项目，避免情绪急躁时剧烈暴汗消耗心阴。';
+  } else if (needsWinterWarm || (wxPct['水'] >= 34 && wxPct['火'] <= 16)) {
     climateCare = '寒暖调理重在「温阳驱寒」：护住腰腹与脚踝保暖，多吃温热熟食、少喝冰饮，白天多晒太阳补足阳气。';
     sportCare = '运动首选快走、慢跑、力量训练或高温瑜伽等能把身体练热、微微出汗的提阳项目，搭配睡前温水泡脚。';
   } else if (wxPct['土'] >= 32) {
@@ -2057,7 +2184,7 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   WX_ORDER.forEach(w => {
     if (wxPct[w] <= 9) {
       const attackerWx = WX_ORDER[(WX_IDX[w] + 3) % 5];
-      const isClimateKey = (isSummer && w === '水') || (isWinter && w === '火');
+      const isClimateKey = (needsSummerCool && w === '水') || (needsWinterWarm && w === '火') || primaryUseful.includes(w);
       const isSupportKey = (strengthTier === '偏弱' || strengthTier === '中和偏弱') && (w === resWx || w === dmWx);
       solitaryKeyStars.push({
         wx: w,
@@ -2079,8 +2206,8 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
     wxPct, strengthTier,
     primaryUseful, bufferUseful, avoidElements,
     dominantWx, weakestWx, secondWeakWx,
-    natalTriads, natalSomaticKeys, natalClashDesc,
-    isSummer, isWinter, isSpring, isAutumn,
+    natalTriads, natalSanHui, natalHalfTriads, multiRootBonus, natalSomaticKeys, natalClashDesc,
+    isSummer, isWinter, isSpring, isAutumn, isWinterWarmOrHot, isSummerCoolOrWet, needsSummerCool, needsWinterWarm,
     prevJie, nextJie, jieQiWarning,
     portrait, natalHealth,
     birthYear: stdParts.y,
@@ -2123,6 +2250,9 @@ function recalcDecadeBalance(bazi, dy) {
   });
 
   const decTotalW = bazi.totalW + 35;
+  const dyPct = {};
+  WX_ORDER.forEach(w => { dyPct[w] = (dyW[w] / decTotalW) * 100; });
+
   const dmWx = bazi.dmWx;
   const resWx = WX_ORDER[(WX_IDX[dmWx] + 4) % 5];
   const outWx = WX_ORDER[(WX_IDX[dmWx] + 1) % 5];
@@ -2130,25 +2260,29 @@ function recalcDecadeBalance(bazi, dy) {
   const offWx = WX_ORDER[(WX_IDX[dmWx] + 3) % 5];
 
   let score = (dyW[dmWx] + dyW[resWx]) / decTotalW * 100;
-  const monthCS = bazi.pillars[1].changSheng;
-  const isMonthStrong = monthCS === '临官' || monthCS === '帝旺';
+  const monthIsStrongRoot = (bazi.pillars[1].hidden[0].wx === dmWx);
 
   if (dmWx === '火') {
     score += (dyDryEarth / decTotalW) * 100 * 0.52 - (dyWetEarth / decTotalW) * 100 * 0.25;
-    if (isMonthStrong) score += 5.0;
+    if (monthIsStrongRoot) score += 5.0;
   } else if (dmWx === '水') {
     score += (dyWetEarth / decTotalW) * 100 * 0.50 - (dyDryEarth / decTotalW) * 100 * 0.28;
-    if (isMonthStrong) score += 4.8;
+    if (monthIsStrongRoot) score += 4.8;
   } else if (dmWx === '金') {
-    if (bazi.isSummer || (dyW['火'] / decTotalW) >= 0.24) score -= (dyDryEarth / decTotalW) * 100 * 0.45;
-    if (!bazi.isWinter && dyWetEarth > 0) score += (dyWetEarth / decTotalW) * 100 * 0.20;
-    if (isMonthStrong) score += 4.5;
+    if (bazi.needsSummerCool || dyPct['火'] >= 24) score -= (dyDryEarth / decTotalW) * 100 * 0.45;
+    if (!bazi.needsWinterWarm && dyWetEarth > 0) score += (dyWetEarth / decTotalW) * 100 * 0.20;
+    if (monthIsStrongRoot) score += 4.5;
   } else if (dmWx === '木') {
     if (bazi.pillars.some(p => p.zhi === '辰') || dy.zhi === '辰') score += 3.0;
-    if (isMonthStrong) score += 4.5;
+    if (monthIsStrongRoot) score += 4.5;
   } else if (dmWx === '土') {
-    if (bazi.isSummer && dyDryEarth > 0) score += 4.0;
-    if (bazi.isWinter && dyWetEarth > 0) score -= 2.5;
+    if (bazi.needsSummerCool && dyDryEarth > 0) score += 4.0;
+    if (bazi.needsWinterWarm && dyWetEarth > 0) score -= 2.5;
+  }
+
+  // 按大运稀释比例继承原局非月令多根加成
+  if (bazi.multiRootBonus > 0) {
+    score += bazi.multiRootBonus * (bazi.totalW / decTotalW);
   }
 
   let decTier = '中和';
@@ -2158,46 +2292,63 @@ function recalcDecadeBalance(bazi, dy) {
   else if (score < 63) decTier = '中和偏强';
   else decTier = '偏强';
 
+  const decWinterWarm = bazi.isWinter && (
+    dyPct['火'] >= 28 ||
+    (dyPct['火'] + dyPct['木'] >= 46 && dyPct['火'] >= 20) ||
+    (dmWx === '火' && ['偏强', '中和偏强'].includes(decTier) && dyPct['火'] >= 24)
+  );
+  const decSummerCool = bazi.isSummer && (
+    dyPct['水'] >= 30 ||
+    (dyPct['水'] + dyPct['金'] >= 50 && dyPct['水'] >= 20) ||
+    (dmWx === '水' && ['偏强', '中和偏强'].includes(decTier) && dyPct['水'] >= 24)
+  );
+  const decNeedsSummerCool = bazi.isSummer && !decSummerCool;
+  const decNeedsWinterWarm = bazi.isWinter && !decWinterWarm;
+
   let decUseful = [...bazi.primaryUseful];
   let decBuffer = [...bazi.bufferUseful];
   let decAvoid = [...bazi.avoidElements];
 
   if (decTier === '偏强' || decTier === '中和偏强') {
-    if (bazi.isSummer && dmWx === '水' && (dy.zhiWx === '金' || dy.zhiWx === '水')) {
-      decUseful = ['木', '火'];
-      decBuffer = ['土'];
-      decAvoid = (dyW['金'] / decTotalW >= 0.25) ? ['金'] : ['水'];
-    } else if (bazi.isWinter && dmWx === '火' && (dy.zhiWx === '木' || dy.zhiWx === '火')) {
-      decUseful = ['火', '土'];
-      decBuffer = ['金'];
-      decAvoid = ['水'];
-    } else if (bazi.isSummer && dmWx === '火') {
-      decUseful = ['水', '金'];
-      decBuffer = bazi.wxPct['土'] >= 28 ? ['木'] : [];
-      decAvoid = ['火'];
+    if (dmWx === '火' && (decNeedsSummerCool || decWinterWarm || dyPct['火'] >= 30)) {
+      decUseful = dyPct['金'] <= 14 ? ['金', '水'] : ['水', '金'];
+      decBuffer = dyPct['土'] <= 24 ? ['土'] : [];
+      decAvoid = ['火', '木'];
+    } else if (dmWx === '水' && (decSummerCool || dyPct['水'] >= 32)) {
+      decUseful = dyPct['木'] <= 14 ? ['木', '火'] : ['火', '木'];
+      decBuffer = dyPct['土'] <= 24 ? ['土'] : [];
+      decAvoid = dyPct['金'] >= 25 ? ['金', '水'] : ['水'];
+    } else if (decNeedsSummerCool) {
+      decUseful = ['水', outWx === '火' ? '金' : outWx];
+      decBuffer = [];
+      decAvoid = ['火', dmWx];
+    } else if (decNeedsWinterWarm) {
+      decUseful = ['火', outWx === '水' ? '木' : outWx];
+      decBuffer = [];
+      decAvoid = ['水', dmWx];
     } else {
       decUseful = [outWx, weaWx];
       decBuffer = [offWx];
       decAvoid = [dmWx, resWx];
     }
   } else if (decTier === '偏弱' || decTier === '中和偏弱') {
-    const isOffHeavy = (dyW[offWx] / decTotalW) >= 0.24;
-    if (bazi.isSummer && dmWx === '水') {
+    const isOffHeavy = dyPct[offWx] >= 24;
+    if (decNeedsSummerCool && dmWx === '水') {
       decUseful = isOffHeavy ? ['金', '水'] : ['水', '金'];
       decBuffer = [];
       decAvoid = isOffHeavy ? ['火', '土'] : ['火'];
-    } else if (bazi.isWinter && dmWx === '火') {
+    } else if (decNeedsWinterWarm && dmWx === '火') {
       decUseful = ['木', '火'];
       decBuffer = [];
       decAvoid = ['水', '金'];
     } else {
       decUseful = isOffHeavy ? [resWx, dmWx] : [dmWx, resWx];
-      decBuffer = (bazi.isSummer && !decUseful.includes('水')) ? ['水'] : ((bazi.isWinter && !decUseful.includes('火')) ? ['火'] : []);
+      decBuffer = (decNeedsSummerCool && !decUseful.includes('水')) ? ['水'] : ((decNeedsWinterWarm && !decUseful.includes('火')) ? ['火'] : []);
       decAvoid = [...new Set([...bazi.avoidElements, offWx])];
     }
   } else {
     // 中和态：若大运引入高比例某五行，动态微调规避方向
-    const dyPctEntries = WX_ORDER.map(w => ({ w, pct: dyW[w] / decTotalW })).sort((a, b) => b.pct - a.pct);
+    const dyPctEntries = WX_ORDER.map(w => ({ w, pct: dyPct[w] / 100 })).sort((a, b) => b.pct - a.pct);
     if (dyPctEntries[0].pct >= 0.34 && !decUseful.includes(dyPctEntries[0].w)) {
       decAvoid = [...new Set([...decAvoid, dyPctEntries[0].w])];
     }
@@ -2225,10 +2376,10 @@ function evaluateHeAndKongWang(bazi, decCtx, dy, yg, yz, pushYearEvent) {
   // 1. 岁运地支六合（精准捕获午未合火土增燥、子丑合湿土增寒湿、巳申合刑等）
   const dyYrHe = getLiuHeDetail(yz, dy.zhiIdx);
   if (dyYrHe) {
-    if (dyYrHe.climate === 'dry' && (bazi.isSummer || decCtx.decAvoid.includes('火') || bazi.avoidElements.includes('火'))) {
+    if (dyYrHe.climate === 'dry' && (bazi.needsSummerCool || bazi.isWinterWarmOrHot || decCtx.decAvoid.includes('火') || bazi.avoidElements.includes('火'))) {
       deltaMod += 0.38;
       pushYearEvent(82, 'liuhe_dry', `当年与大运构成「${dyYrHe.name}」，燥热负荷进一步叠加`);
-    } else if (dyYrHe.climate === 'wet' && (bazi.isWinter || decCtx.decAvoid.includes('水') || bazi.avoidElements.includes('水'))) {
+    } else if (dyYrHe.climate === 'wet' && (bazi.needsWinterWarm || decCtx.decAvoid.includes('水') || bazi.avoidElements.includes('水'))) {
       deltaMod += 0.30;
       pushYearEvent(74, 'liuhe_wet', `当年与大运构成「${dyYrHe.name}」，寒湿与代谢滞缓感加重`);
     } else if (dyYrHe.climate === 'tense') {
@@ -2314,7 +2465,7 @@ function computeThreeDecadeHealth(bazi) {
 
   let natalBase = 2.55;
   natalBase += Math.min(bazi.natalSomaticKeys.size * 0.24, 0.52);
-  if ((bazi.isSummer && bazi.wxPct['水'] <= 18) || (bazi.isWinter && bazi.wxPct['火'] <= 16)) natalBase += 0.28;
+  if ((bazi.needsSummerCool && bazi.wxPct['水'] <= 18) || (bazi.needsWinterWarm && bazi.wxPct['火'] <= 16)) natalBase += 0.28;
   if (bazi.dominantWx.pct >= 35 || bazi.weakestWx.pct <= 6) natalBase += 0.20;
   if (bazi.dominantWx.pct <= 28 && bazi.weakestWx.pct >= 10 && bazi.natalSomaticKeys.size === 0) natalBase -= 0.25;
 
@@ -2469,11 +2620,11 @@ function computeThreeDecadeHealth(bazi) {
     });
     dyMod += Math.min(dyClashScore, 0.85);
 
-    if (bazi.isSummer && effDy.zhiWx === '水' && dyClashScore < 0.4) dyMod -= 0.28;
-    if (bazi.isWinter && effDy.zhiWx === '火' && dyClashScore < 0.4) dyMod -= 0.28;
-    if (bazi.isSummer && (effDy.zhiWx === '火' || effDy.zhi === '未' || effDy.zhi === '戌')) dyMod += 0.30;
-    if (bazi.isWinter && effDy.zhiWx === '水') dyMod += 0.25;
-    if (bazi.isSummer && (effDy.zhi === '丑' || effDy.zhi === '辰') && bazi.avoidElements.includes('火')) dyMod -= 0.12;
+    if ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && effDy.zhiWx === '水' && dyClashScore < 0.4) dyMod -= 0.28;
+    if (bazi.needsWinterWarm && effDy.zhiWx === '火' && dyClashScore < 0.4) dyMod -= 0.28;
+    if ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && (effDy.zhiWx === '火' || effDy.zhi === '未' || effDy.zhi === '戌')) dyMod += 0.30;
+    if (bazi.needsWinterWarm && effDy.zhiWx === '水') dyMod += 0.25;
+    if ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && (effDy.zhi === '丑' || effDy.zhi === '辰') && bazi.avoidElements.includes('火')) dyMod -= 0.12;
 
     const macroBase = Math.max(2.0, Math.min(4.65, natalBase + dyMod));
     const natalDySet = new Set([...natalBranches, effDy.zhiIdx]);
@@ -2710,17 +2861,17 @@ function computeThreeDecadeHealth(bazi) {
     const noHighRiskOverride = !yrEarthMetalPunish && !yrWaterFireDetonate && !yrSolitaryMode;
 
     const isWetEarthDampenFire = isDyWetEarth && dyEarthNotBroken && noHighRiskOverride
-      && (yrGanWx === '火' || yrZhiWx === '火') && (decCtx.decAvoid.includes('火') || bazi.isSummer);
+      && (yrGanWx === '火' || yrZhiWx === '火') && (decCtx.decAvoid.includes('火') || bazi.needsSummerCool || bazi.isWinterWarmOrHot);
     const isDryEarthBlockWater = isDyDryEarth && dyEarthNotBroken && noHighRiskOverride
-      && (yrGanWx === '水' || yrZhiWx === '水') && (decCtx.decAvoid.includes('水') || bazi.isWinter || (bazi.dmWx === '水' && decCtx.decAvoid.includes('土')));
+      && (yrGanWx === '水' || yrZhiWx === '水') && (decCtx.decAvoid.includes('水') || bazi.needsWinterWarm || (bazi.dmWx === '水' && decCtx.decAvoid.includes('土')));
 
-    if (bazi.isSummer && (yrGanWx === '火' || yrZhiWx === '火') && bazi.wxPct['水'] <= 20) {
+    if ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && (yrGanWx === '火' || yrZhiWx === '火') && (bazi.wxPct['水'] <= 20 || bazi.wxPct['火'] >= 34)) {
       yearMod += isWetEarthDampenFire ? 0.20 : 0.45;
       pushYearEvent(65, 'climate_hot', isWetEarthDampenFire
         ? '体内偏热被湿滞包裹，转为运化偏缓与身体闷倦（湿土焖火）'
         : '偏热偏燥气场叠加，精力消耗偏快（炎燥叠加）');
     }
-    if ((bazi.isWinter && (yrGanWx === '水' || yrZhiWx === '水') && bazi.wxPct['火'] <= 18) || (isDryEarthBlockWater && bazi.dmWx === '水')) {
+    if ((bazi.needsWinterWarm && (yrGanWx === '水' || yrZhiWx === '水') && bazi.wxPct['火'] <= 18) || (isDryEarthBlockWater && bazi.dmWx === '水')) {
       yearMod += isDryEarthBlockWater ? 0.20 : 0.40;
       pushYearEvent(65, 'climate_cold', isDryEarthBlockWater
         ? '水湿运化受大运燥土阻滞，代谢与微循环偏慢（燥土阻水）'
@@ -2850,13 +3001,13 @@ function computeThreeDecadeHealth(bazi) {
           else if (qm.q === 1 && !qProvokesDominant) { qMod -= 0.15; focusWx = '土'; somaticMode = 'wet_earth_fire_stagnation'; }
           else if (qm.q === 3 && !qProvokesDominant) { qMod += 0.10; focusWx = '土'; somaticMode = 'wet_earth_fire_stagnation'; }
         } else {
-          if (qm.q === 2 && (bazi.isSummer || bazi.wxPct['火'] + bazi.wxPct['土'] >= 50) && (yrGanWx === '火' || yrZhiWx === '火')) { qMod += 0.42; focusWx = '水'; }
+          if (qm.q === 2 && (bazi.needsSummerCool || bazi.isWinterWarmOrHot || bazi.wxPct['火'] + bazi.wxPct['土'] >= 50) && (yrGanWx === '火' || yrZhiWx === '火')) { qMod += 0.42; focusWx = '水'; }
         }
 
         if (isDryEarthBlockWater) {
           if (qm.q === 4 && !qProvokesDominant) { qMod -= 0.35; focusWx = '土'; somaticMode = 'dry_earth_water_block'; }
         } else {
-          if (qm.q === 4 && (bazi.isWinter || bazi.wxPct['水'] >= 32) && (yrGanWx === '水' || yrZhiWx === '水')) { qMod += 0.38; focusWx = '火'; }
+          if (qm.q === 4 && (bazi.needsWinterWarm || (!bazi.isWinterWarmOrHot && bazi.wxPct['水'] >= 32)) && (yrGanWx === '水' || yrZhiWx === '水')) { qMod += 0.38; focusWx = '火'; }
         }
 
         const canOverrideToHighRisk = (somaticMode === 'normal' || somaticMode === 'wet_earth_fire_stagnation' || somaticMode === 'dry_earth_water_block');
@@ -3118,12 +3269,12 @@ function computeRecent4MonthsHealth(bazi) {
       candidates.push({ code: 'slow_down_protect', w: 94 });
     }
     if (directClash || (hitsAvoid && isFireWoodMonth)) {
-      candidates.push({ code: 'guard_sleep', w: 80 + (bazi.isSummer ? 6 : 0) });
+      candidates.push({ code: 'guard_sleep', w: 80 + (bazi.needsSummerCool || bazi.isWinterWarmOrHot ? 6 : 0) });
     }
     if (isEarthMonth || (bazi.wxPct['土'] >= 28 && hitsAvoid)) {
       candidates.push({ code: 'care_digestion', w: 78 + (mZhiIdx === 1 || mZhiIdx === 4 ? 4 : 0) });
     }
-    if (isMetalWaterMonth || (bazi.isWinter && mZhiWx === '水') || (bazi.isSummer && mZhiWx === '火')) {
+    if (isMetalWaterMonth || (bazi.needsWinterWarm && mZhiWx === '水') || ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && mZhiWx === '火')) {
       candidates.push({ code: 'warm_or_moisten', w: 75 });
     }
     if (hitsUseful && !directClash) {
@@ -3397,12 +3548,14 @@ function renderModuleA(res) {
 
   const usefulLifestyleMap = {
     '水': '日常重在补水润燥、保持清凉舒缓作息，减少熬夜内耗',
-    '金': '日常重在规律呼吸、清润饮食与收放有序的节奏管理',
+    '金': '日常重在清润呼吸、规律收敛与补水降燥的节奏管理',
     '火': '日常重在保暖晒背、温热饮食与规律运动提振阳气',
     '木': '日常重在户外舒展、拉伸筋骨与及时释放紧绷情绪',
     '土': '日常重在三餐规律、健脾清淡与稳扎稳打的起居节奏'
   };
-  const primaryTip = usefulLifestyleMap[bazi.primaryUseful[0]] || '日常顺应四季冷暖、保持规律作息即可稳住好状态';
+  const primaryTip = (bazi.primaryUseful.includes('金') && bazi.primaryUseful.includes('水'))
+    ? '日常重在清润降燥、规律补水与早睡收敛，减少熬夜上火和情绪急躁'
+    : (usefulLifestyleMap[bazi.primaryUseful[0]] || '日常顺应四季冷暖、保持规律作息即可稳住好状态');
 
   document.getElementById('balanceDirectionBar').innerHTML = `
     <div class="w-full flex flex-wrap items-center gap-2">
@@ -4128,7 +4281,7 @@ function copyBriefReport() {
   const stripHtml = (s) => s.replace(/<[^>]+>/g, '');
 
   const brief = [
-    `【Vikivi Manase 四柱排盘与健康分析 v5.0 · 简报】`,
+    `【Vikivi Manase 四柱排盘与健康分析 v6.0 · 简报】`,
     `性别：${gStr} · 属${bazi.zodiac}${unknownTime ? '（三柱模式）' : ''}`,
     unknownTime ? `出生地校准：${cityName}（时辰未详）` : `真太阳时：${fmtParts(tstInfo.tstParts)}（${cityName}）`,
     `对应农历：${lunarStr}`,

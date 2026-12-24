@@ -103,7 +103,7 @@
         <span>·</span>
         <span>三十年健康趋势</span>
         <span>·</span>
-        <span>v6.0 动态引擎</span>
+        <span>v6.1 动态引擎</span>
       </div>
 
       <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wider text-stone-900 dark:text-stone-50">
@@ -444,7 +444,7 @@
     </div>
 
     <footer class="no-print text-center text-xs text-stone-400 dark:text-stone-500 py-5">
-      Vikivi Manase 四柱排盘与健康分析 v6.0 · 纯前端本地演算
+      Vikivi Manase 四柱排盘与健康分析 v6.1 · 纯前端本地演算
     </footer>
   </div>
 
@@ -4069,43 +4069,213 @@ async function shareGeneratedImage() {
   }
 }
 
-// 预栅格化内联 SVG 曲线为高清 PNG DataURL，彻底解决 iOS Safari SVG 空白与手机端左右截断问题
-function rasterizeSvgToPng(svgEl, targetW = 920, targetH = 264) {
-  return new Promise((resolve) => {
-    try {
-      const clone = svgEl.cloneNode(true);
-      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      clone.setAttribute('width', String(targetW));
-      clone.setAttribute('height', String(targetH));
-      const xml = new XMLSerializer().serializeToString(clone);
-      const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const c = document.createElement('canvas');
-          const dpr = 2;
-          c.width = targetW * dpr;
-          c.height = targetH * dpr;
-          const ctx = c.getContext('2d');
-          ctx.scale(dpr, dpr);
-          ctx.drawImage(img, 0, 0, targetW, targetH);
-          resolve(c.toDataURL('image/png'));
-        } catch (e) {
-          resolve(null);
-        }
-      };
-      img.onerror = () => resolve(null);
-      img.src = svgUrl;
-    } catch (e) {
-      resolve(null);
-    }
+// 兼容全版本 iOS / Safari 的圆角矩形绘制辅助
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+// 纯 Canvas 2D 绘制「长图导出专用」十年健康趋势曲线（无 SVG 序列化兼容问题，且仅精准标注最高峰值那一刻）
+function buildPeakOnlyDecadeCanvas(dec, isDark, cssW, cssH) {
+  const pts = dec.points;
+  const peakIdx = dec.peakPoint.idx;
+  const W = 920, H = 264;
+  const dpr = 2;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  canvas.style.display = 'block';
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.save();
+  ctx.scale((cssW * dpr) / W, (cssH * dpr) / H);
+
+  const fontSans = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif';
+  const padL = 44, padR = 24, padT = 40, padB = 36;
+  const innerPadX = 16;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const yMin = 1.0, yMax = 10.0;
+  const xOf = (i) => padL + innerPadX + (i / (pts.length - 1)) * (plotW - innerPadX * 2);
+  const yOf = (v) => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+  const y10 = yOf(10), y83 = yOf(8.3), y67 = yOf(6.7), y49 = yOf(4.9), y1 = yOf(1.0);
+
+  // 1. 四档波动风险背景色带
+  ctx.fillStyle = isDark ? 'rgba(225, 29, 72, 0.16)' : 'rgba(225, 29, 72, 0.08)';
+  drawRoundedRectPath(ctx, padL, y10, plotW, y83 - y10, 3);
+  ctx.fill();
+
+  ctx.fillStyle = isDark ? 'rgba(249, 115, 22, 0.14)' : 'rgba(249, 115, 22, 0.07)';
+  ctx.fillRect(padL, y83, plotW, y67 - y83);
+
+  ctx.fillStyle = isDark ? 'rgba(245, 158, 11, 0.11)' : 'rgba(245, 158, 11, 0.07)';
+  ctx.fillRect(padL, y67, plotW, y49 - y67);
+
+  ctx.fillStyle = isDark ? 'rgba(16, 185, 129, 0.10)' : 'rgba(16, 185, 129, 0.07)';
+  drawRoundedRectPath(ctx, padL, y49, plotW, y1 - y49, 3);
+  ctx.fill();
+
+  const gridStroke = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(120,113,108,0.18)';
+  const vGridStroke = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(120,113,108,0.12)';
+  const textFill = isDark ? '#a8a29e' : '#78716c';
+  const lineStroke = isDark ? '#A78BFA' : '#5B4B8A';
+
+  const coords = pts.map((p, i) => ({ x: xOf(i), y: yOf(p.score), p, i }));
+
+  // 2. 水平 Y 轴网格与刻度
+  const yTicks = [1, 3, 4.9, 6.7, 8.3, 10];
+  ctx.font = `500 10.5px ${fontSans}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  yTicks.forEach(v => {
+    const y = yOf(v);
+    ctx.save();
+    ctx.beginPath();
+    if (v === 4.9 || v === 6.7 || v === 8.3) ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = gridStroke;
+    ctx.lineWidth = 1;
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = textFill;
+    ctx.fillText(String(v), padL - 8, y);
   });
+
+  // 3. 十年垂直分隔线与年份标签（仅高亮最高峰值所在年份）
+  const peakYear = pts[peakIdx].year;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let yOff = 0; yOff < 10; yOff++) {
+    const startI = yOff * 4;
+    const yr = dec.dy.startYear + yOff;
+    if (yOff > 0) {
+      const splitX = (coords[startI - 1].x + coords[startI].x) / 2;
+      ctx.beginPath();
+      ctx.strokeStyle = vGridStroke;
+      ctx.lineWidth = 1;
+      ctx.moveTo(splitX, padT);
+      ctx.lineTo(splitX, y1);
+      ctx.stroke();
+    }
+    const centerX = (coords[startI].x + coords[startI + 3].x) / 2;
+    const isPeakYr = (yr === peakYear);
+    ctx.font = `${isPeakYr ? '700' : '500'} 11px ${fontSans}`;
+    ctx.fillStyle = isPeakYr ? '#E11D48' : textFill;
+    ctx.fillText(String(yr), centerX, H - 15);
+  }
+
+  // 4. 绘制十年平滑三次贝塞尔曲线与柔光面积渐变
+  ctx.beginPath();
+  ctx.moveTo(coords[0].x, coords[0].y);
+  for (let i = 0; i < coords.length - 1; i++) {
+    const c1 = coords[i], c2 = coords[i + 1];
+    const mx = (c1.x + c2.x) / 2;
+    ctx.bezierCurveTo(mx, c1.y, mx, c2.y, c2.x, c2.y);
+  }
+  ctx.lineTo(coords[coords.length - 1].x, y1);
+  ctx.lineTo(coords[0].x, y1);
+  ctx.closePath();
+
+  const areaGrad = ctx.createLinearGradient(0, padT, 0, y1);
+  areaGrad.addColorStop(0, isDark ? 'rgba(167, 139, 250, 0.28)' : 'rgba(91, 75, 138, 0.24)');
+  areaGrad.addColorStop(1, isDark ? 'rgba(167, 139, 250, 0.02)' : 'rgba(91, 75, 138, 0.02)');
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(coords[0].x, coords[0].y);
+  for (let i = 0; i < coords.length - 1; i++) {
+    const c1 = coords[i], c2 = coords[i + 1];
+    const mx = (c1.x + c2.x) / 2;
+    ctx.bezierCurveTo(mx, c1.y, mx, c2.y, c2.x, c2.y);
+  }
+  ctx.strokeStyle = lineStroke;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // 5. 仅展示并重点标注「十年最高峰值」那一刻（不堆叠其余 39 个交互圆点与杂项标尺）
+  const pc = coords[peakIdx];
+
+  // 5a. 峰值垂直定位虚线（从峰值落至 X 轴）
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(225, 29, 72, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.moveTo(pc.x, pc.y + 6);
+  ctx.lineTo(pc.x, y1);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5b. 峰值外圈柔光环 + 实心红点
+  ctx.beginPath();
+  ctx.arc(pc.x, pc.y, 12.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(225, 29, 72, 0.20)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(pc.x, pc.y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#E11D48';
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = isDark ? '#201D28' : '#FFFFFF';
+  ctx.stroke();
+
+  // 5c. 峰值智能防裁切浮标
+  const badgeText = `十年峰值 ${pc.p.label} · ${pc.p.score.toFixed(1)}分`;
+  ctx.font = `700 11px ${fontSans}`;
+  const textW = ctx.measureText(badgeText).width;
+  const badgeW = Math.max(146, Math.ceil(textW + 24));
+  const badgeH = 24;
+  let bx = pc.x - badgeW / 2;
+  if (bx < padL + 4) bx = padL + 4;
+  if (bx + badgeW > W - padR - 4) bx = W - padR - badgeW - 4;
+  const placeBelow = pc.y < padT + 34;
+  const by = placeBelow ? (pc.y + 16) : (pc.y - badgeH - 14);
+
+  // 连接短线
+  ctx.beginPath();
+  ctx.strokeStyle = '#E11D48';
+  ctx.lineWidth = 1.4;
+  ctx.moveTo(pc.x, placeBelow ? pc.y + 7 : pc.y - 7);
+  ctx.lineTo(pc.x, placeBelow ? by : by + badgeH);
+  ctx.stroke();
+
+  // 圆角胶囊与居中文字
+  ctx.fillStyle = '#E11D48';
+  drawRoundedRectPath(ctx, bx, by, badgeW, badgeH, 12);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, bx + badgeW / 2, by + badgeH / 2 + 0.5);
+
+  ctx.restore();
+  return canvas;
 }
 
 async function exportLongImage() {
   const btn = document.getElementById('saveImgBtn');
   const container = document.getElementById('exportContainer');
-  if (!container || container.classList.contains('hidden')) {
+  if (!container || container.classList.contains('hidden') || !APP_STATE.lastResult) {
     showToast('请先完成排盘后再保存长图');
     return;
   }
@@ -4125,15 +4295,17 @@ async function exportLongImage() {
       try { await document.fonts.ready; } catch (e) {}
     }
 
-    // 1. 预先把三步大运的 3 张交互式 SVG 曲线光栅化为高清位图，防止移动端裁切与 Safari SVG 渲染异常
-    const svgPngMap = {};
-    for (let i = 0; i < 3; i++) {
-      const svgEl = document.querySelector(`#decadeChart_${i} svg`);
-      if (svgEl) {
-        const pngData = await rasterizeSvgToPng(svgEl, 920, 264);
-        if (pngData) svgPngMap[i] = pngData;
-      }
-    }
+    const isDark = document.documentElement.classList.contains('dark');
+    const bgHex = isDark ? '#15131A' : '#F6F3EE';
+
+    // 1. 统一导出宽度，并使用纯 Canvas 2D 在主线程同步绘制 3 张「仅展示最高峰值」的高清曲线
+    const exportW = Math.min(Math.max(Math.round(container.offsetWidth), 780), 860);
+    const chartCssW = exportW - 92; // 扣除导出容器左右内边距(40)与卡片左右内边距+边框(52)
+    const chartCssH = Math.round(chartCssW * (264 / 920));
+
+    const peakChartCanvases = APP_STATE.lastResult.decades.map(dec =>
+      buildPeakOnlyDecadeCanvas(dec, isDark, chartCssW, chartCssH)
+    );
 
     // 2. 修复 Tailwind CSS Preflight `img { display: block }` 导致的 html2canvas 中文字体基线下沉
     baselineFixStyle = document.createElement('style');
@@ -4141,11 +4313,7 @@ async function exportLongImage() {
     baselineFixStyle.textContent = 'img { display: inline-block !important; }';
     document.head.appendChild(baselineFixStyle);
 
-    const isDark = document.documentElement.classList.contains('dark');
-    const bgHex = isDark ? '#15131A' : '#F6F3EE';
-
-    // 3. 统一导出宽度（约 820px）并按 iOS WebKit 安全像素面积上限动态限流 scale
-    const exportW = Math.min(Math.max(Math.round(container.offsetWidth), 780), 860);
+    // 3. 按 iOS WebKit 安全像素面积上限动态限流 scale
     const estH = Math.max(Math.round(container.scrollHeight), 800) + 140;
     const maxSafeArea = 11500000;
     const maxSafeHeight = 7600;
@@ -4191,18 +4359,28 @@ async function exportLongImage() {
             el.style.display = 'none';
           });
 
-          // 用预渲染的完整高清 PNG 替换克隆容器中的 3 张 SVG 曲线并解除横向滚动裁切
-          for (let i = 0; i < 3; i++) {
+          // 用纯 Canvas 2D 位图同步替换克隆 DOM 中的 3 张 SVG 曲线（0 异步解码风险，100% 完整出图）
+          for (let i = 0; i < peakChartCanvases.length; i++) {
+            const srcChart = peakChartCanvases[i];
             const chartWrap = clonedDoc.getElementById(`decadeChart_${i}`);
-            if (chartWrap) {
+            if (chartWrap && srcChart) {
               chartWrap.style.minWidth = '0';
-              chartWrap.style.width = '100%';
+              chartWrap.style.width = chartCssW + 'px';
+              chartWrap.style.maxWidth = '100%';
+              chartWrap.style.margin = '0 auto';
               if (chartWrap.parentElement) {
                 chartWrap.parentElement.style.overflow = 'visible';
               }
-              if (svgPngMap[i]) {
-                chartWrap.innerHTML = `<img src="${svgPngMap[i]}" style="display:block !important;width:100%;height:auto;" />`;
-              }
+              const clonedCanvas = clonedDoc.createElement('canvas');
+              clonedCanvas.width = srcChart.width;
+              clonedCanvas.height = srcChart.height;
+              clonedCanvas.style.width = chartCssW + 'px';
+              clonedCanvas.style.height = chartCssH + 'px';
+              clonedCanvas.style.display = 'block';
+              const cCtx = clonedCanvas.getContext('2d');
+              if (cCtx) cCtx.drawImage(srcChart, 0, 0);
+              chartWrap.innerHTML = '';
+              chartWrap.appendChild(clonedCanvas);
             }
           }
         }
@@ -4281,7 +4459,7 @@ function copyBriefReport() {
   const stripHtml = (s) => s.replace(/<[^>]+>/g, '');
 
   const brief = [
-    `【Vikivi Manase 四柱排盘与健康分析 v6.0 · 简报】`,
+    `【Vikivi Manase 四柱排盘与健康分析 v6.1 · 简报】`,
     `性别：${gStr} · 属${bazi.zodiac}${unknownTime ? '（三柱模式）' : ''}`,
     unknownTime ? `出生地校准：${cityName}（时辰未详）` : `真太阳时：${fmtParts(tstInfo.tstParts)}（${cityName}）`,
     `对应农历：${lunarStr}`,

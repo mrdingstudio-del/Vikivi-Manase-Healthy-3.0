@@ -103,7 +103,7 @@
         <span>·</span>
         <span>三十年健康趋势</span>
         <span>·</span>
-        <span>v6.1 动态引擎</span>
+        <span>v6.2 动态引擎</span>
       </div>
 
       <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wider text-stone-900 dark:text-stone-50">
@@ -444,7 +444,7 @@
     </div>
 
     <footer class="no-print text-center text-xs text-stone-400 dark:text-stone-500 py-5">
-      Vikivi Manase 四柱排盘与健康分析 v6.1 · 纯前端本地演算
+      Vikivi Manase 四柱排盘与健康分析 v6.2 · 纯前端本地演算
     </footer>
   </div>
 
@@ -2040,7 +2040,19 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   if (matchedCombos.length === 0) matchedCombos.push('五行顺流');
   const activeCombos = [...new Set(matchedCombos)].slice(0, 2);
 
-  // 7. 组装六十甲子专属画像 + 组合格局交叉评述
+  // 7. v6.2 建立全报告统一的「寒暖体质单一事实源（climateProfile）」，根治跨模块冷热打架
+  let climateProfile = 'balanced';
+  if (needsSummerCool || isWinterWarmOrHot || wxPct['火'] >= 32 || (wxPct['火'] + wxPct['土'] >= 54 && wxPct['火'] >= 18 && wxPct['水'] <= 24)) {
+    climateProfile = 'hot_dry';
+  } else if (needsWinterWarm || isSummerCoolOrWet || (wxPct['水'] >= 34 && wxPct['火'] <= 16)) {
+    climateProfile = 'cold_wet';
+  } else if (wxPct['土'] >= 32) {
+    climateProfile = 'earth_damp';
+  } else if (wxPct['金'] >= 28 || wxPct['木'] >= 30) {
+    climateProfile = 'wood_metal';
+  }
+
+  // 组装六十甲子专属画像 + 组合格局交叉评述（结合全盘 climateProfile 校验日柱静态冷热，杜绝前后矛盾）
   const dayPillarKey = STEMS[dayGanIdx] + BRANCHES[dayZhiIdx];
   const jzProfile = SIXTY_JIAZI_DB[dayPillarKey];
   const comboPrimary = COMBO_PATTERN_DB[activeCombos[0]];
@@ -2049,15 +2061,34 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
   const portraitTags = [...jzProfile.tags];
   if (comboPrimary && !portraitTags.includes(comboPrimary.label)) portraitTags.push(comboPrimary.label);
 
+  const dpHasHotCue = /燥热|内热|上火|偏燥|阳气旺盛|火气旺盛|火旺|胃火|燥气/.test(jzProfile.constitution);
+  const dpHasColdCue = /寒湿|畏寒|偏凉|虚寒|手脚冰凉|防寒|寒气|清冷/.test(jzProfile.constitution);
+
+  let calibratedConstitution = jzProfile.constitution;
+  if (climateProfile === 'hot_dry' && dpHasColdCue) {
+    calibratedConstitution = `日柱「${dayPillarKey}」本身带有内敛偏润的底色，但结合出生季节与全盘能量来看，整体仍以偏暖偏燥为主，平时重在补水润燥、规律早睡，避免熬夜与情绪急躁引发内热消耗。`;
+  } else if (climateProfile === 'cold_wet' && dpHasHotCue) {
+    calibratedConstitution = `日柱「${dayPillarKey}」本身带有偏活跃的外放底色，但结合出生季节与全盘寒暖结构来看，整体仍偏寒凉、阳气储备不足，日常重在保暖驱寒、温热饮食并防过劳耗阳。`;
+  }
+
+  const activeComboForHealth = comboSecondary || comboPrimary;
+  const comboTipHot = /偏燥偏热|润燥滋阴|内热/.test(activeComboForHealth.healthTip);
+  const comboTipCold = /阳气偏弱|寒气偏显|保暖、晒背/.test(activeComboForHealth.healthTip);
+  const comboTipSafe = !((climateProfile === 'hot_dry' && comboTipCold) || (climateProfile === 'cold_wet' && comboTipHot));
+
+  const constitutionNote = comboTipSafe
+    ? `${calibratedConstitution}${comboSecondary ? ' 整体结构兼有「' + comboSecondary.label + '」底色，' + comboSecondary.healthTip : ' ' + comboPrimary.healthTip}`
+    : calibratedConstitution;
+
   const portrait = {
     dayPillarKey,
     essence: jzProfile.essence,
     tags: portraitTags.slice(0, 5),
     style: `${jzProfile.style} ${comboPrimary.trait}`,
-    constitutionNote: `${jzProfile.constitution}${comboSecondary ? ' 整体结构兼有「' + comboSecondary.label + '」底色，' + comboSecondary.healthTip : ' ' + comboPrimary.healthTip}`
+    constitutionNote
   };
 
-  // 8. 深度生成「原局健康优劣分析」三大模块（优势 / 薄弱易敏 / 调养总纲）
+  // 8. 深度生成「原局健康优劣分析」三大模块（先定易敏互斥名单，再写优势与调养总纲）
   const organSys = {
     '木': { name: '肝胆与视力筋骨系统', strong: '肝胆代谢与筋骨韧性底子较佳，情绪舒展时体能恢复快', weak: '肝胆疏泄、视力眼疲劳、颈肩筋骨发紧及情绪偏头痛' },
     '火': { name: '心脑血管与睡眠神经系统', strong: '阳气循环与心肺活力充沛，对外界寒湿抵御力较强', weak: '心率循环节律、睡眠深度、植物神经紧绷及内热上火' },
@@ -2066,68 +2097,119 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
     '水': { name: '肾气泌尿与内分泌节律系统', strong: '精力储备与水液代谢较深厚，耐力持久、不易虚耗', weak: '肾气精力回血、泌尿水液代谢、腰膝畏寒及内分泌节律波动' }
   };
 
-  // (1) 先天体质优势
-  const strengths = [];
-  const balancedElements = WX_ORDER.filter(w => wxPct[w] >= 16 && wxPct[w] <= 30);
-  if (balancedElements.length >= 2) {
-    strengths.push(`原局「${balancedElements.slice(0, 2).join('、')}」能量比例适中且分布稳妥，意味着您的${organSys[balancedElements[0]].name}与${organSys[balancedElements[1]].name}先天底气较好，日常耐受度高。`);
-  } else {
-    strengths.push(`原局中「${dominantWx.wx}」气扎根较深，${organSys[dominantWx.wx].strong}。`);
-  }
-  const goodStages = ['长生', '冠带', '临官', '帝旺'];
-  if (goodStages.includes(pillars[1].changSheng) || goodStages.includes(pillars[2].changSheng)) {
-    strengths.push(`日主在月支或日支得旺气托底（${pillars[1].changSheng} / ${pillars[2].changSheng}），基础生命力与熬过阶段性疲惫后的自愈回血能力较强。`);
-  } else {
-    strengths.push(`日柱「${dayPillarKey}」自带细腻的体感预警机制，身体稍有疲惫就能及时察觉，反而更容易通过早睡和调理把小问题挡在早期。`);
-  }
-  if (natalSomaticKeys.size === 0) {
-    strengths.push('四柱地支之间没有明显剧烈相冲相刑，内部脏腑节律协同度高，极少无故出现大起大落的突发性失衡。');
-  } else if (natalTriads.length > 0) {
-    strengths.push(`盘中自带「${natalTriads[0].name}」聚合气场，在顺应自身节律运动锻炼时，心肺和体能上限容易练出明显优势。`);
-  }
-
-  // (2) 先天薄弱与易敏系统
+  // (1) 先确定「先天薄弱与易敏系统」并锁定互斥集合 vulnWxSet，杜绝先夸耐受高又说易敏
   const vulnerabilities = [];
   const domKeTarget = WX_ORDER[(WX_IDX[dominantWx.wx] + 2) % 5];
+  const vulnWxSet = new Set([weakestWx.wx]);
+
   vulnerabilities.push(`<strong>偏弱系统（${organSys[weakestWx.wx].name}）：</strong>原局「${weakestWx.wx}」气相对最薄（${wxPct[weakestWx.wx]}%），长期最需防备${organSys[weakestWx.wx].weak}。`);
-  if (dominantWx.pct >= 30) {
+  if (dominantWx.pct >= 30 && domKeTarget !== weakestWx.wx) {
+    vulnWxSet.add(domKeTarget);
     vulnerabilities.push(`<strong>过盛牵连（${organSys[domKeTarget].name}）：</strong>「${dominantWx.wx}」气占比偏高（${dominantWx.pct}%），过亢时容易反向挤压「${domKeTarget}」系稳态，留意${organSys[domKeTarget].weak}。`);
+  } else if (dominantWx.pct >= 30 && domKeTarget === weakestWx.wx) {
+    vulnerabilities.push(`<strong>过盛叠加挤压：</strong>原局「${dominantWx.wx}」气偏高（${dominantWx.pct}%）且正好指向偏薄的「${weakestWx.wx}」系，忙碌高压期需格外护持${organSys[weakestWx.wx].name}。`);
   } else if (secondWeakWx.pct <= 14) {
+    vulnWxSet.add(secondWeakWx.wx);
     vulnerabilities.push(`<strong>次级易敏（${organSys[secondWeakWx.wx].name}）：</strong>「${secondWeakWx.wx}」气偏少（${secondWeakWx.pct}%），在换季或高压期容易出现${organSys[secondWeakWx.wx].weak}。`);
   }
-  if (needsSummerCool && wxPct['水'] <= 20) {
-    vulnerabilities.push('<strong>燥热失衡倾向：</strong>生于炎夏而水润偏少，熬夜、重油辣或情绪急躁时极易内热堆积，表现为口干咽燥、浅眠或隐性炎症偏频。');
-  } else if (isWinterWarmOrHot && wxPct['火'] >= 30) {
-    vulnerabilities.push('<strong>木火偏亢倾向：</strong>虽生于冬月，但原局木火联手成势、阳气偏旺，熬夜、重油辣或情绪急躁时仍易内热上火、睡眠偏浅或血压微循环波动。');
-  } else if (needsWinterWarm && wxPct['火'] <= 18) {
-    vulnerabilities.push('<strong>寒湿偏重倾向：</strong>生于寒冬而阳气偏微，畏寒手脚凉、微循环偏慢与关节受潮是长期核心留意点。');
+
+  if (climateProfile === 'hot_dry') {
+    if (needsSummerCool && wxPct['水'] <= 20) {
+      vulnerabilities.push('<strong>燥热失衡倾向：</strong>生于炎夏而水润偏少，熬夜、重油辣或情绪急躁时极易内热堆积，表现为口干咽燥、浅眠或隐性炎症偏频。');
+    } else if (isWinterWarmOrHot && wxPct['火'] >= 30) {
+      vulnerabilities.push('<strong>木火偏亢倾向：</strong>虽生于冬月，但原局木火联手成势、阳气偏旺，熬夜、重油辣或情绪急躁时仍易内热上火、睡眠偏浅或血压微循环波动。');
+    } else if (wxPct['火'] >= 32) {
+      vulnerabilities.push('<strong>内热偏燥倾向：</strong>全盘火气占比较显，熬夜或情绪急躁时易见口干咽燥、浅眠多梦与循环节律偏亢。');
+    }
+  } else if (climateProfile === 'cold_wet') {
+    if (needsWinterWarm && wxPct['火'] <= 18) {
+      vulnerabilities.push('<strong>寒湿偏重倾向：</strong>生于寒冬而阳气偏微，畏寒手脚凉、微循环偏慢与关节受潮是长期核心留意点。');
+    } else if (isSummerCoolOrWet) {
+      vulnerabilities.push('<strong>偏凉偏湿倾向：</strong>虽生于夏月，但原局金水偏盛、寒润偏重，空调房久待或过食生冷时易见微循环偏慢与关节发沉。');
+    }
   }
   if (natalSomaticKeys.size > 0) {
     const somaticMsgs = Array.from(natalSomaticKeys).slice(0, 2).map(k => CLASH_SOMATIC_DB[k]);
     vulnerabilities.push(`<strong>原局冲刑体感信号：</strong>${somaticMsgs.join(' ')}`);
   }
 
-  // (3) 原局调养总纲
-  let climateCare = '', routineCare = '', sportCare = '';
-  if (needsSummerCool || isWinterWarmOrHot || wxPct['火'] >= 32 || (wxPct['火'] + wxPct['土'] >= 54 && wxPct['水'] <= 24)) {
+  // (2) 再生成「先天体质优势」（严格排除 vulnWxSet，并按 strengthTier 与实际旺地精准表述）
+  const strengths = [];
+  const safeBalanced = WX_ORDER.filter(w => wxPct[w] >= 16 && wxPct[w] <= 30 && !vulnWxSet.has(w));
+  if (safeBalanced.length >= 2) {
+    strengths.push(`原局「${safeBalanced.slice(0, 2).join('、')}」能量比例适中且未受明显挤压，意味着您的${organSys[safeBalanced[0]].name}与${organSys[safeBalanced[1]].name}先天底气较好，日常耐受度高。`);
+  } else if (safeBalanced.length === 1) {
+    strengths.push(`原局「${safeBalanced[0]}」能量比例适中且结构稳妥，您的${organSys[safeBalanced[0]].name}先天底气较好，日常耐受度高。`);
+  } else {
+    strengths.push(`原局中「${dominantWx.wx}」气扎根较深，${organSys[dominantWx.wx].strong}。`);
+  }
+
+  const goodStages = ['长生', '冠带', '临官', '帝旺'];
+  const mGood = goodStages.includes(pillars[1].changSheng);
+  const dGood = goodStages.includes(pillars[2].changSheng);
+  const isOverallWeak = (strengthTier === '偏弱' || strengthTier === '中和偏弱');
+
+  if ((mGood || dGood) && !isOverallWeak) {
+    const stageDesc = (mGood && dGood)
+      ? `月支与日支双得旺气托底（月支${pillars[1].changSheng}、日支${pillars[2].changSheng}）`
+      : (mGood ? `月令得旺气托底（月支${pillars[1].changSheng}）` : `自坐旺地托底（日支${pillars[2].changSheng}）`);
+    strengths.push(`日主在${stageDesc}，基础生命力与熬过阶段性疲惫后的自愈回血能力较强。`);
+  } else if ((mGood || dGood) && isOverallWeak) {
+    const localAnchor = (mGood && dGood)
+      ? `月支（${pillars[1].changSheng}）与日支（${pillars[2].changSheng}）`
+      : (mGood ? `月支（${pillars[1].changSheng}）` : `日支（${pillars[2].changSheng}）`);
+    strengths.push(`虽然整体能量偏轻，但${localAnchor}自带韧性底气，只要避免连轴熬夜透支，阶段性休整后的回血效率依然不错。`);
+  } else {
+    strengths.push(`日柱「${dayPillarKey}」自带细腻的体感预警机制，身体稍有疲惫就能及时察觉，反而更容易通过早睡和调理把小问题挡在早期。`);
+  }
+
+  if (natalSomaticKeys.size === 0) {
+    strengths.push('四柱地支之间没有明显剧烈相冲相刑，内部脏腑节律协同度高，极少无故出现大起大落的突发性失衡。');
+  } else if (natalTriads.length > 0) {
+    strengths.push(`盘中自带「${natalTriads[0].name}」聚合气场，在顺应自身节律运动锻炼时，心肺和体能上限容易练出明显优势。`);
+  }
+
+  // (3) 原局调养总纲 + 起居白话参考（完全同源于 climateProfile，零冷热冲突）
+  let climateCare = '', routineCare = '', sportCare = '', lifestyleQuickTip = '';
+  if (climateProfile === 'hot_dry') {
     climateCare = '寒暖调理重在「清润降燥」：日常保证充足温白开水，饮食偏清润少炸烤与过量辛辣，干燥环境和熬夜后及时补水护阴。';
     sportCare = '运动首选游泳、慢跑、八段锦或傍晚快走等舒缓出汗项目，避免情绪急躁时剧烈暴汗消耗心阴。';
-  } else if (needsWinterWarm || (wxPct['水'] >= 34 && wxPct['火'] <= 16)) {
+    lifestyleQuickTip = '日常重在清润降燥、规律补水与早睡收敛，减少熬夜上火和情绪急躁';
+  } else if (climateProfile === 'cold_wet') {
     climateCare = '寒暖调理重在「温阳驱寒」：护住腰腹与脚踝保暖，多吃温热熟食、少喝冰饮，白天多晒太阳补足阳气。';
     sportCare = '运动首选快走、慢跑、力量训练或高温瑜伽等能把身体练热、微微出汗的提阳项目，搭配睡前温水泡脚。';
-  } else if (wxPct['土'] >= 32) {
+    lifestyleQuickTip = '日常重在保暖晒背、温热饮食与规律微汗运动，稳步提振阳气与微循环';
+  } else if (climateProfile === 'earth_damp') {
     climateCare = '体质调理重在「健脾疏滞」：三餐七分饱、减少精制糖与油腻宵夜，避免久坐加重水湿停滞。';
     sportCare = '运动首选每天 30 分钟以上持续有氧（快走、骑行、爬坡），帮身体把代谢和微循环真正盘活。';
-  } else if (wxPct['金'] >= 28 || wxPct['木'] >= 30) {
+    lifestyleQuickTip = primaryUseful[0] === '木'
+      ? '日常重在规律有氧、户外舒展与清淡饮食，帮偏厚的代谢气机顺畅疏通'
+      : '日常重在三餐规律、清淡减负与持续有氧运动，避免久坐积滞';
+  } else if (climateProfile === 'wood_metal') {
     climateCare = '体质调理重在「疏肝润肺」：保持室内空气流通湿润，换季及时加减衣物，学会用表达或书写释放憋闷情绪。';
     sportCare = '运动首选羽毛球、普拉提、拉伸瑜伽与户外徒步，既能舒展筋骨又能给神经系统泄压。';
+    lifestyleQuickTip = primaryUseful[0] === '火'
+      ? '日常重在适度户外活动、规律拉伸与微汗运动，帮偏旺的气机顺畅疏泄'
+      : (primaryUseful[0] === '水'
+        ? '日常重在规律补水、保障深度睡眠与舒缓神经紧绷，让肝肺节律更从容'
+        : '日常重在室内润燥通风、规律拉伸与及时释放情绪压力');
   } else {
     climateCare = '先天寒热较为平和，顺应「春养肝、夏护心、秋润肺、冬藏肾」的四季节律饮食起居即可保持佳态。';
     sportCare = '保持每周 3–4 次中等强度有氧与核心拉伸相结合，兼顾心肺耐力与关节灵活度。';
+    const balancedTipMap = {
+      '水': '日常重在规律补水、保障深度睡眠与松弛作息，帮身心及时回血',
+      '金': '日常重在规律呼吸、清润饮食与收放有序的节奏管理',
+      '火': '日常重在保持白天活力与规律微汗运动，顺应四季冷暖养护',
+      '木': '日常重在户外舒展、拉伸筋骨与保持情绪舒畅',
+      '土': '日常重在三餐规律、健脾清淡与稳扎稳打的起居节奏'
+    };
+    lifestyleQuickTip = balancedTipMap[primaryUseful[0]] || '日常顺应四季冷暖、保持规律作息即可稳住好状态';
   }
   routineCare = `作息与减压：建议将入睡时间稳定在 23:30 前；平时多顺应「${primaryUseful.join('、')}」对应的生活节奏与环境氛围，每年坚持一次包含血常规、肝肾功能、糖脂代谢与甲状腺/心电图的基础体检。`;
 
   const natalHealth = {
+    climateProfile,
+    lifestyleQuickTip,
     strengths,
     vulnerabilities,
     wellness: { climateCare, sportCare, routineCare }
@@ -2207,7 +2289,7 @@ function computeBaZiAndNatalHealth(stdParts, tstParts, ziRule, gender, unknownTi
     primaryUseful, bufferUseful, avoidElements,
     dominantWx, weakestWx, secondWeakWx,
     natalTriads, natalSanHui, natalHalfTriads, multiRootBonus, natalSomaticKeys, natalClashDesc,
-    isSummer, isWinter, isSpring, isAutumn, isWinterWarmOrHot, isSummerCoolOrWet, needsSummerCool, needsWinterWarm,
+    isSummer, isWinter, isSpring, isAutumn, isWinterWarmOrHot, isSummerCoolOrWet, needsSummerCool, needsWinterWarm, climateProfile,
     prevJie, nextJie, jieQiWarning,
     portrait, natalHealth,
     birthYear: stdParts.y,
@@ -3135,18 +3217,30 @@ function computeThreeDecadeHealth(bazi) {
     else if (avgScore >= 5.5 || peakPoint.score >= 7.5) rhythmBadge = { text: '波动偏高', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-200' };
     else if (avgScore >= 4.7) rhythmBadge = { text: '温和缓耗', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' };
 
+    const isHighAlertDecade = (rhythmBadge.text === '重点养护期' || rhythmBadge.text === '波动偏高');
     let shiftLine1 = '';
     if (bazi.primaryUseful.includes(dy.zhiWx) || bazi.bufferUseful.includes(dy.zhiWx)) {
-      shiftLine1 = `步入「${dy.pillar}大运」（${dy.startYear}年${transMonth}月交运）后，大运引入原局喜调和的「${dy.zhiWx}」气托底，整体能量重估为「${decCtx.decTier}」，这十年本运重心转为喜用「${decCtx.decUseful.join('、')}」，基础修复能力相对占优。`;
+      shiftLine1 = isHighAlertDecade
+        ? `步入「${dy.pillar}大运」（${dy.startYear}年${transMonth}月交运）后，大运本身引入原局喜调和的「${dy.zhiWx}」气，整体能量重估为「${decCtx.decTier}」，本运喜用「${decCtx.decUseful.join('、')}」；虽具备一定底盘修复力，但十年中个别年份受冲刑共振影响，峰值负荷依然偏高。`
+        : `步入「${dy.pillar}大运」（${dy.startYear}年${transMonth}月交运）后，大运引入原局喜调和的「${dy.zhiWx}」气托底，整体能量重估为「${decCtx.decTier}」，这十年本运重心转为喜用「${decCtx.decUseful.join('、')}」，基础修复能力相对占优。`;
     } else if (bazi.avoidElements.includes(dy.zhiWx) || decCtx.decAvoid.includes(dy.zhiWx)) {
       shiftLine1 = `步入「${dy.pillar}大运」（${dy.startYear}年${transMonth}月交运）后，「${dy.zhiWx}」气加重阶段负荷，整体能量重估为「${decCtx.decTier}」，这十年最需借「${decCtx.decUseful.join('、')}」调和减压、做好作息留白。`;
     } else {
       shiftLine1 = `步入「${dy.pillar}大运」（${dy.startYear}年${transMonth}月交运）后，整体能量重估为「${decCtx.decTier}」，本运喜调和方向为「${decCtx.decUseful.join('、')}」，体质起伏主要随具体年份和四季冷暖而变化。`;
     }
 
-    const shiftLine2 = dyClashes.length > 0
-      ? `由于这十年节律带有明显的变动与拉扯信号（大运${dyClashes.slice(0, 2).join('、')}），生活节奏起伏感偏强，关键在于守住睡眠规律并在波峰年份提前安排年度体检。`
-      : `本步大运与先天体质基线配合相对柔和，只要在标注出的高敏窗口避开连轴熬夜，整体可稳健度过。`;
+    let shiftLine2 = '';
+    if (dyClashes.length > 0) {
+      shiftLine2 = isHighAlertDecade
+        ? `同时这十年带有明显的变动与拉扯信号（大运${dyClashes.slice(0, 2).join('、')}），并在「${peakPoint.label}」附近形成十年波峰（${peakPoint.score.toFixed(1)}分），关键在于守住睡眠底线并在波峰年份提前安排年度体检。`
+        : `尽管大运带有一定变动拉扯信号（大运${dyClashes.slice(0, 2).join('、')}），但在喜用与季节节律缓冲下整体尚在可控区间，守住规律作息即可平稳应对。`;
+    } else if (rhythmBadge.text === '重点养护期') {
+      shiftLine2 = `虽然大运本身与原局没有剧烈硬冲，但在「${peakPoint.label}」前后因流年共振拉出明显高压峰值（${peakPoint.score.toFixed(1)}分），该窗口前后仍需重点减负、切忌连轴熬夜并及时安排常规体检。`;
+    } else if (rhythmBadge.text === '波动偏高') {
+      shiftLine2 = `本步大运底盘相对柔和，但部分流年（如「${peakPoint.label}」前后，${peakPoint.score.toFixed(1)}分）仍会出现阶段性波动抬升，提前在高敏窗口留白休整就能稳步化解。`;
+    } else {
+      shiftLine2 = `本步大运与先天体质基线配合相对柔和，只要在标注出的阶段高点避开连轴熬夜，整体可稳健度过。`;
+    }
 
     const peakReasonStr = peakPoint.yearEvents.length > 0
       ? `这一窗口集中叠加了「${peakPoint.yearEvents.slice(0, 3).join('；')}」，再配合${peakPoint.season}「${peakPoint.seasonWx}」气触发，成为这十年里身体承压最显性的节点。`
@@ -3546,16 +3640,7 @@ function renderModuleA(res) {
     ? `<span class="text-stone-300 dark:text-stone-600 mx-1.5">|</span><span class="text-xs text-stone-500 dark:text-stone-400">需留意过旺方向：</span>` + bazi.avoidElements.map(w => `<span class="inline-block px-2 py-1 rounded-md leading-none bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-medium">${w}</span>`).join(' ')
     : '';
 
-  const usefulLifestyleMap = {
-    '水': '日常重在补水润燥、保持清凉舒缓作息，减少熬夜内耗',
-    '金': '日常重在清润呼吸、规律收敛与补水降燥的节奏管理',
-    '火': '日常重在保暖晒背、温热饮食与规律运动提振阳气',
-    '木': '日常重在户外舒展、拉伸筋骨与及时释放紧绷情绪',
-    '土': '日常重在三餐规律、健脾清淡与稳扎稳打的起居节奏'
-  };
-  const primaryTip = (bazi.primaryUseful.includes('金') && bazi.primaryUseful.includes('水'))
-    ? '日常重在清润降燥、规律补水与早睡收敛，减少熬夜上火和情绪急躁'
-    : (usefulLifestyleMap[bazi.primaryUseful[0]] || '日常顺应四季冷暖、保持规律作息即可稳住好状态');
+  const primaryTip = bazi.natalHealth.lifestyleQuickTip;
 
   document.getElementById('balanceDirectionBar').innerHTML = `
     <div class="w-full flex flex-wrap items-center gap-2">
@@ -4459,7 +4544,7 @@ function copyBriefReport() {
   const stripHtml = (s) => s.replace(/<[^>]+>/g, '');
 
   const brief = [
-    `【Vikivi Manase 四柱排盘与健康分析 v6.1 · 简报】`,
+    `【Vikivi Manase 四柱排盘与健康分析 v6.2 · 简报】`,
     `性别：${gStr} · 属${bazi.zodiac}${unknownTime ? '（三柱模式）' : ''}`,
     unknownTime ? `出生地校准：${cityName}（时辰未详）` : `真太阳时：${fmtParts(tstInfo.tstParts)}（${cityName}）`,
     `对应农历：${lunarStr}`,

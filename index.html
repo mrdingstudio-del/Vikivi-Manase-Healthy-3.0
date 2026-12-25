@@ -23,12 +23,14 @@
               50: '#F4F1FA',
               100: '#E8E2F5',
               200: '#D1C6EA',
+              300: '#A896CF',
               400: '#7B69AC',
               500: '#685699',
               600: '#5B4B8A',
               700: '#44366E',
               800: '#352957',
-              900: '#251C3E'
+              900: '#251C3E',
+              950: '#18112A'
             },
             gold: {
               50: '#FBF8F1',
@@ -84,7 +86,7 @@
 
   <!-- 全局轻提示 Toast（不使用 alert / confirm） -->
   <div id="toast" role="status" aria-live="polite"
-    class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-plum-700 dark:bg-plum-600 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-all duration-300 max-w-[92vw] text-center"></div>
+    class="fixed top-5 left-1/2 -translate-x-1/2 z-[90] px-5 py-2.5 rounded-full bg-plum-700 dark:bg-plum-600 text-white text-sm shadow-xl opacity-0 pointer-events-none transition-all duration-300 max-w-[92vw] text-center"></div>
 
   <!-- 主容器 -->
   <div class="max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
@@ -103,7 +105,7 @@
         <span>·</span>
         <span>三十年健康趋势</span>
         <span>·</span>
-        <span>v6.2 动态引擎</span>
+        <span>v6.3 四层联立引擎</span>
       </div>
 
       <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wider text-stone-900 dark:text-stone-50">
@@ -444,24 +446,28 @@
     </div>
 
     <footer class="no-print text-center text-xs text-stone-400 dark:text-stone-500 py-5">
-      Vikivi Manase 四柱排盘与健康分析 v6.2 · 纯前端本地演算
+      Vikivi Manase 四柱排盘与健康分析 v6.3 · 纯前端本地演算
     </footer>
   </div>
 
 
   <!-- ==================== 长图预览与移动端保存弹窗（兼容 iPadOS / iOS / Android / 微信） ==================== -->
-  <div id="imagePreviewModal" class="no-print hidden fixed inset-0 z-50 bg-stone-950/85 backdrop-blur-sm flex flex-col">
+  <div id="imagePreviewModal" class="no-print hidden fixed inset-0 z-[60] bg-stone-950/85 backdrop-blur-sm flex flex-col">
     <div class="shrink-0 bg-card dark:bg-card-dark border-b border-warmborder dark:border-warmborder-dark px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
       <div class="min-w-0">
         <div class="text-sm font-bold text-stone-900 dark:text-stone-100">三十年健康分析长图已生成</div>
-        <div id="previewHintText" class="text-xs text-plum-700 dark:text-gold-400 mt-0.5">长按下方图片即可选择「存储到照片」，或点击右侧按钮保存</div>
+        <div id="previewHintText" class="text-xs text-plum-700 dark:text-gold-400 mt-0.5">可直接长按下方大图「存储到照片」，或使用右侧按钮复制 / 分享 / 下载</div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <button type="button" id="modalCopyImgBtn" onclick="copyGeneratedImage()"
+          class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          复制图片
+        </button>
         <button type="button" id="modalShareBtn" onclick="shareGeneratedImage()"
           class="hidden px-3.5 py-2 rounded-xl bg-plum-600 hover:bg-plum-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          存相册 / 分享
+          系统分享
         </button>
-        <a id="modalDownloadLink" href="#" download="Vikivi_Manase_四柱与三十年健康报告.png"
+        <a id="modalDownloadLink" href="#" download="Vikivi_Manase_Health_Report.jpg"
           class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center">
           下载图片
         </a>
@@ -473,7 +479,8 @@
     </div>
     <div class="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center items-start" onclick="if(event.target===this) closeImagePreviewModal()">
       <img id="previewLongImg" alt="Vikivi Manase 四柱排盘与健康分析长图"
-        class="max-w-full sm:max-w-3xl w-auto h-auto rounded-2xl shadow-2xl border border-white/20 select-auto" />
+        style="-webkit-touch-callout: default; -webkit-user-select: none; user-select: none;"
+        class="max-w-full sm:max-w-3xl w-auto h-auto rounded-2xl shadow-2xl border border-white/20" />
     </div>
   </div>
 
@@ -2415,6 +2422,8 @@ function recalcDecadeBalance(bazi, dy) {
     }
   } else if (decTier === '偏弱' || decTier === '中和偏弱') {
     const isOffHeavy = dyPct[offWx] >= 24;
+    const isOutHeavy = dyPct[outWx] >= 32;
+    const isWeaHeavy = dyPct[weaWx] >= 32;
     if (decNeedsSummerCool && dmWx === '水') {
       decUseful = isOffHeavy ? ['金', '水'] : ['水', '金'];
       decBuffer = [];
@@ -2423,6 +2432,22 @@ function recalcDecadeBalance(bazi, dy) {
       decUseful = ['木', '火'];
       decBuffer = [];
       decAvoid = ['水', '金'];
+    } else if (isOutHeavy) {
+      // v6.3：食伤过重泄身（如夏火逢 45% 重土四库）：首取印星疏通食伤并生身，重食伤必须入忌神
+      if (decNeedsSummerCool && dmWx === '火') {
+        decUseful = ['木', '水'];
+        decBuffer = [];
+        decAvoid = ['土', ...(dyPct['火'] >= 24 ? ['火'] : [])];
+      } else {
+        decUseful = [resWx, dmWx];
+        decBuffer = (decNeedsSummerCool && !decUseful.includes('水')) ? ['水'] : ((decNeedsWinterWarm && !decUseful.includes('火')) ? ['火'] : []);
+        decAvoid = [outWx, ...(isWeaHeavy ? [weaWx] : []), ...(isOffHeavy ? [offWx] : [])];
+      }
+    } else if (isWeaHeavy) {
+      // v6.3：财星过重耗身：首取比劫分财、印星扶身，重财星入忌神
+      decUseful = [dmWx, resWx];
+      decBuffer = (decNeedsSummerCool && !decUseful.includes('水')) ? ['水'] : ((decNeedsWinterWarm && !decUseful.includes('火')) ? ['火'] : []);
+      decAvoid = [weaWx, ...(isOffHeavy ? [offWx] : [])];
     } else {
       decUseful = isOffHeavy ? [resWx, dmWx] : [dmWx, resWx];
       decBuffer = (decNeedsSummerCool && !decUseful.includes('水')) ? ['水'] : ((decNeedsWinterWarm && !decUseful.includes('火')) ? ['火'] : []);
@@ -2436,9 +2461,10 @@ function recalcDecadeBalance(bazi, dy) {
     }
   }
 
+  // 严格三向互斥去重（喜用 > 辅助 > 忌神，杜绝同一五行同时出现在辅助与忌神中）
   decUseful = [...new Set(decUseful)];
   decBuffer = [...new Set(decBuffer.filter(x => !decUseful.includes(x)))];
-  decAvoid = [...new Set(decAvoid.filter(x => !decUseful.includes(x)))];
+  decAvoid = [...new Set(decAvoid.filter(x => !decUseful.includes(x) && !decBuffer.includes(x)))];
 
   const shifted = (decUseful.join(',') !== bazi.primaryUseful.join(',')) || (decTier !== bazi.strengthTier);
 
@@ -2448,6 +2474,10 @@ function recalcDecadeBalance(bazi, dy) {
     decUseful,
     decBuffer,
     decAvoid,
+    dyPct,
+    decNeedsSummerCool,
+    decNeedsWinterWarm,
+    decWinterWarm,
     shifted
   };
 }
@@ -2711,11 +2741,12 @@ function computeThreeDecadeHealth(bazi) {
     const macroBase = Math.max(2.0, Math.min(4.65, natalBase + dyMod));
     const natalDySet = new Set([...natalBranches, effDy.zhiIdx]);
     const natalDyTriads = detectTriads(Array.from(natalDySet)).map(t => t.name);
-    return { dy: effDy, decCtx, macroBase, dyClashes, dyClashMonthOrDay, natalDySet, natalDyTriads };
+    const natalDySanHui = detectSanHui(Array.from(natalDySet)).map(h => h.name);
+    return { dy: effDy, decCtx, macroBase, dyClashes, dyClashMonthOrDay, natalDySet, natalDyTriads, natalDySanHui };
   }
 
   function evaluateYearForDecade(macroObj, yr) {
-    const { dy, decCtx, dyClashMonthOrDay, natalDySet, natalDyTriads } = macroObj;
+    const { dy, decCtx, dyClashMonthOrDay, natalDySet, natalDyTriads, natalDySanHui } = macroObj;
     const yg = ((yr - 4) % 10 + 10) % 10;
     const yz = ((yr - 4) % 12 + 12) % 12;
     const yrGanWx = STEM_WX[yg];
@@ -2809,15 +2840,20 @@ function computeThreeDecadeHealth(bazi) {
     ];
     fullTriadRules.forEach(rule => {
       if (rule.branches.every(b => activeSet.has(b))) {
-        const yrCompletes = rule.branches.includes(yz) && !rule.branches.every(b => natalDySet.has(b));
+        const preAllIn = rule.branches.every(b => natalDySet.has(b));
+        const yrCompletes = rule.branches.includes(yz) && !preAllIn;
+        const yrAmplifies = preAllIn && rule.branches.includes(yz);
         const yrClashesTriad = rule.branches.some(b => isChong(yz, b));
-        if (yrCompletes || yrClashesTriad) {
+        if (yrCompletes || yrAmplifies || yrClashesTriad) {
           const alreadyXing = natalXingPtsByKey[rule.tag] || 0;
-          const deltaTriad = Math.max(0.25, 0.90 - alreadyXing * 0.80);
+          const deltaTriad = Math.max(0.28, (yrAmplifies ? 0.95 : 0.90) - alreadyXing * 0.80);
           yearMod += deltaTriad;
           yrAcuteFlag = true;
           yearEvents = yearEvents.filter(ev => ev.tag !== `natal_xing_${rule.tag}` && ev.tag !== `dy_xing_${rule.tag}`);
-          pushYearEvent(92, `triad_${rule.tag}`, `多重拉扯压力集中叠加（岁运引动${rule.name}）`);
+          const triadDesc = yrAmplifies
+            ? `原运已带${rule.name}，当年再添重压引发三刑加倍`
+            : `多重拉扯压力集中叠加（岁运凑齐${rule.name}）`;
+          pushYearEvent(92, `triad_${rule.tag}`, triadDesc);
           yrSomaticTags.add(rule.tag);
           if (rule.name === '丑未戌三刑') {
             yrEarthMetalPunish = true; yrMetalConflict = true;
@@ -2867,6 +2903,7 @@ function computeThreeDecadeHealth(bazi) {
     };
 
     for (const sk of bazi.solitaryKeyStars) {
+      if (decCtx.decAvoid.includes(sk.wx) && !sk.isClimateKey && !sk.isSupportKey) continue;
       const atk = sk.attackerWx;
       const hitAux = bazi.auxPalaces.filter(a =>
         (a.zhiWx === sk.wx || a.ganWx === sk.wx) &&
@@ -2918,11 +2955,53 @@ function computeThreeDecadeHealth(bazi) {
       yrMentalStress += 0.45;
       pushYearEvent(64, 'tg_cai_huai_yin', '外务奔波操心偏多，容易挤压休息与精力回血空间（身弱财耗印）');
     }
+    // v6.3 四层天干联立：补齐流年/大运伤官见官、劫财夺财与天干五合解围
+    const natalExposedStems = bazi.pillars.filter(p => !p.isDay);
+    const hasExposedZG = natalExposedStems.some(p => p.tenGod === '正官');
+    const hasExposedYin = natalExposedStems.some(p => p.tenGod === '正印' || p.tenGod === '偏印');
+    const hasExposedCai = natalExposedStems.some(p => p.tenGod === '正财' || p.tenGod === '偏财');
+    const dyIsShangGuan = (dy.tenGod === '伤官' && hasExposedZG && !hasExposedYin);
+    const yrHeDy = getStemHeDetail(yg, dy.ganIdx);
+
+    if (yrHeDy && (dyIsShangGuan || decCtx.decAvoid.includes(dy.ganWx))) {
+      yearMod -= 0.24;
+      pushYearEvent(63, 'stem_he_relief', `当年天干「${yrHeDy.name}」合解大运偏重压力，外在情绪与沟通阻力缓和`);
+    } else if ((yrGanTG === '伤官' && hasExposedZG && !hasExposedYin) || (dyIsShangGuan && yrGanTG === '伤官')) {
+      yearMod += 0.42;
+      yrMentalStress += 0.50;
+      pushYearEvent(71, 'tg_shang_jian_guan', '职场沟通与规则摩擦感偏高，神经紧绷易连带影响睡眠与头颈（伤官见官）');
+    }
+    if (yrGanTG === '劫财' && hasExposedCai && decCtx.decAvoid.includes(yrGanWx)) {
+      yearMod += 0.32;
+      yrMentalStress += 0.30;
+      pushYearEvent(66, 'tg_jie_duo_cai', '外务竞争与财物精力分流明显，需防焦躁透支（劫财夺财）');
+    }
+
+    // v6.3 四层地支联立：补齐流年新成三会局（如巳午未/申酉戌/亥子丑/寅卯辰）与三合局通关
+    const activeSanHui = detectSanHui(Array.from(activeSet));
+    activeSanHui.forEach(h => {
+      if (!natalDySanHui.includes(h.name)) {
+        if (decCtx.decAvoid.includes(h.wx) || (h.wx === '火' && (bazi.needsSummerCool || decCtx.decWinterWarm))) {
+          yearMod += 0.58;
+          yrAcuteFlag = true;
+          pushYearEvent(79, `sanhui_${h.wx}`, `当年与原局大运凑齐「${h.name}」，「${h.wx}」气显著偏盛加重负荷`);
+        } else if (decCtx.decUseful.includes(h.wx)) {
+          yearMod -= 0.26;
+        }
+      }
+    });
 
     activeTriads.forEach(t => {
-      if (decCtx.decAvoid.includes(t.wx) && !natalDyTriads.includes(t.name)) {
-        yearMod += 0.45;
-        pushYearEvent(70, `sanhe_${t.wx}`, `当年「${t.wx}」气显著聚拢偏盛（合${t.name}）`);
+      if (!natalDyTriads.includes(t.name)) {
+        if (decCtx.decAvoid.includes(t.wx) || (t.wx === '火' && (bazi.needsSummerCool || decCtx.decWinterWarm))) {
+          yearMod += 0.45;
+          pushYearEvent(70, `sanhe_${t.wx}`, `当年「${t.wx}」气显著聚拢偏盛（合${t.name}）`);
+        } else {
+          const prevWx = WX_ORDER[(WX_IDX[t.wx] + 4) % 5];
+          if (decCtx.decUseful.includes(t.wx) || decCtx.decAvoid.includes(prevWx)) {
+            yearMod -= 0.22;
+          }
+        }
       }
     });
 
@@ -3269,6 +3348,15 @@ const HEALTH_FLOW_MONTH_DB = {
       '体感起伏不大，适合借这段平稳窗口理顺日常起居节奏，每周留出两次户外散步或拉伸，状态会更轻盈。'
     ]
   },
+  'mixed_pace': {
+    label: '劳逸双面期',
+    tone: 'gold',
+    tips: [
+      '本月外在推进顺手但内在暗耗并存，容易在干劲足时不知不觉透支精力；建议白天抓主线发力、晚上雷打不动准点收工回血。',
+      '属于“机会与消耗并行”的特殊窗口，外部阻力虽有缓解，但隐性摩擦与用脑负荷仍高，切忌熬夜连轴转。',
+      '本月状态呈外顺内紧格局，重要事务适合有序推进，同时每天留出 20 分钟散步或拉伸帮身体泄压。'
+    ]
+  },
   'guard_sleep': {
     label: '重点护睡眠',
     tone: 'orange',
@@ -3321,6 +3409,11 @@ function computeRecent4MonthsHealth(bazi) {
     else break;
   }
 
+  const natalExposed = bazi.pillars.filter(p => !p.isDay);
+  const hasNatalZG = natalExposed.some(p => p.tenGod === '正官');
+  const hasNatalYin = natalExposed.some(p => p.tenGod === '正印' || p.tenGod === '偏印');
+  const hasNatalCai = natalExposed.some(p => p.tenGod === '正财' || p.tenGod === '偏财');
+
   const rawMonths = [];
   for (let k = 0; k < 4; k++) {
     const startJie = jieList[curJieIdx + k];
@@ -3340,55 +3433,179 @@ function computeRecent4MonthsHealth(bazi) {
     const mGanIdx = (yinGanStart + (mZhiIdx - 2 + 12) % 12) % 10;
     const mGanWx = STEM_WX[mGanIdx];
     const mZhiWx = BRANCH_WX[mZhiIdx];
+    const mGZ = STEMS[mGanIdx] + BRANCHES[mZhiIdx];
+    const mGanTG = getTenGod(bazi.dmGanIdx, mGanIdx);
 
-    // 锚定该月真实所处大运
+    // 锚定该月真实所处大运并动态重估喜忌
     let effDy = bazi.allDayun[0];
     for (let i = 0; i < bazi.allDayun.length; i++) {
       if (midMs >= bazi.allDayun[i].startMs) effDy = bazi.allDayun[i];
       else break;
     }
     const decCtx = recalcDecadeBalance(bazi, effDy);
+    const fireHotAvoid = (decCtx.decNeedsSummerCool || decCtx.decWinterWarm || decCtx.decAvoid.includes('火'));
 
-    const directClash = bazi.pillars.some(p => isChong(mZhiIdx, p.zhiIdx)) || isChong(mZhiIdx, effDy.zhiIdx) || isChong(mZhiIdx, yz);
-    const directTkdc = bazi.pillars.some(p => isStemChong(mGanIdx, p.ganIdx) && isChong(mZhiIdx, p.zhiIdx)) ||
-      (isStemChong(mGanIdx, effDy.ganIdx) && isChong(mZhiIdx, effDy.zhiIdx));
+    // 四层联立：原局 + 大运 + 流年 + 流月（双轨阻力/助力演算）
+    const baseBranchesPre = [...bazi.pillars.map(p => p.zhiIdx), effDy.zhiIdx];
+    const baseBranchesWithYr = [...baseBranchesPre, yz];
+    const baseHuiNames = new Set(detectSanHui(baseBranchesWithYr).map(h => h.name));
+    const baseTriNames = new Set(detectTriads(baseBranchesWithYr).map(t => t.name));
+
+    const allZ = [...baseBranchesWithYr, mZhiIdx];
+    const newHui = detectSanHui(allZ).filter(h => !baseHuiNames.has(h.name));
+    const newTri = detectTriads(allZ).filter(t => !baseTriNames.has(t.name));
+
+    let hazardPts = 0;
+    let benefitPts = 0;
+    const cues = [];
+
+    if (decCtx.decAvoid.includes(mZhiWx)) hazardPts += 14;
+    if (decCtx.decAvoid.includes(mGanWx)) hazardPts += 7;
+    if (decCtx.decUseful.includes(mZhiWx)) benefitPts += (mZhiWx === decCtx.decUseful[0] ? 15 : 12);
+    if (decCtx.decUseful.includes(mGanWx)) benefitPts += (mGanWx === decCtx.decUseful[0] ? 8 : 6);
+    if (decCtx.decBuffer.includes(mZhiWx)) benefitPts += 6;
+
+    // 1) 三会 / 三合新成局
+    newHui.forEach(h => {
+      if (decCtx.decAvoid.includes(h.wx) || (h.wx === '火' && fireHotAvoid)) {
+        hazardPts += 16;
+        cues.push({ p: 94, txt: `${h.name}增压` });
+      } else if (decCtx.decUseful.includes(h.wx)) {
+        benefitPts += 14;
+        cues.push({ p: 60, txt: `${h.name}助力` });
+      }
+    });
+    newTri.forEach(t => {
+      if (decCtx.decAvoid.includes(t.wx) || (t.wx === '火' && fireHotAvoid)) {
+        hazardPts += 12;
+        cues.push({ p: 88, txt: `${t.name}助偏` });
+      } else if (decCtx.decUseful.includes(t.wx)) {
+        benefitPts += 11;
+      } else {
+        const prevWx = WX_ORDER[(WX_IDX[t.wx] + 4) % 5];
+        if (decCtx.decAvoid.includes(prevWx)) {
+          benefitPts += 12;
+          cues.push({ p: 62, txt: `${t.name}通关` });
+        }
+      }
+    });
+
+    // 2) 流月与原局、大运、流年冲刑穿伏吟
+    let hasHeavyClash = false;
+    let hasEarthStress = (mZhiWx === '土');
+    bazi.pillars.forEach(p => {
+      if (isStemChong(mGanIdx, p.ganIdx) && isChong(mZhiIdx, p.zhiIdx)) {
+        hazardPts += 18; hasHeavyClash = true;
+        cues.push({ p: 96, txt: `冲克${p.label}` });
+      } else if (isChong(mZhiIdx, p.zhiIdx)) {
+        const dup = bazi.pillars.some(op => op.label !== p.label && op.zhiIdx === mZhiIdx);
+        hazardPts += dup ? 15 : 11;
+        hasHeavyClash = true;
+        cues.push({ p: dup ? 90 : 84, txt: dup ? `重冲${p.label}` : `冲动${p.label}` });
+      } else if (isChuanHai(mZhiIdx, p.zhiIdx)) {
+        hazardPts += 7;
+      } else if (isXing(mZhiIdx, p.zhiIdx)) {
+        hazardPts += 6;
+      } else if (isLiuHe(mZhiIdx, p.zhiIdx) && p.isDay && decCtx.decUseful.includes(mZhiWx)) {
+        benefitPts += 6;
+      }
+    });
+
+    if (isStemChong(mGanIdx, effDy.ganIdx) && isChong(mZhiIdx, effDy.zhiIdx)) {
+      hazardPts += 14; hasHeavyClash = true;
+      cues.push({ p: 92, txt: '冲克大运' });
+    } else if (isChong(mZhiIdx, effDy.zhiIdx)) {
+      hazardPts += 10; hasHeavyClash = true;
+      cues.push({ p: 82, txt: '冲动大运' });
+    } else if (mZhiIdx === effDy.zhiIdx) {
+      hazardPts += decCtx.decAvoid.includes(mZhiWx) ? 11 : 6;
+      cues.push({ p: 83, txt: '伏吟大运' });
+    } else if (isChuanHai(mZhiIdx, effDy.zhiIdx)) {
+      hazardPts += 8;
+    }
+
+    if (isChong(mZhiIdx, yz)) {
+      hazardPts += 12; hasHeavyClash = true;
+      cues.push({ p: 86, txt: '岁月末冲' });
+    } else if (mZhiIdx === yz && (decCtx.decAvoid.includes(mZhiWx) || fireHotAvoid)) {
+      hazardPts += 12;
+      cues.push({ p: 85, txt: '岁月末伏吟' });
+    }
+
+    // 三刑加倍 / 齐聚检测
+    [[1, 7, 10], [2, 5, 8]].forEach(tri => {
+      if (tri.every(z => allZ.includes(z)) && tri.includes(mZhiIdx)) {
+        const preIn = tri.every(z => baseBranchesWithYr.includes(z));
+        hazardPts += 14; hasHeavyClash = true;
+        if (tri[0] === 1) hasEarthStress = true;
+        cues.push({ p: 95, txt: preIn ? '三刑加倍' : '三刑引动' });
+      }
+    });
+
+    // 3) 四层天干五合解围与克战
+    const dyIsShangGuan = (effDy.tenGod === '伤官' && hasNatalZG && !hasNatalYin);
+    const yrIsJieCai = (getTenGod(bazi.dmGanIdx, yg) === '劫财' && hasNatalCai);
+    const heDy = getStemHeDetail(mGanIdx, effDy.ganIdx);
+    const heYr = getStemHeDetail(mGanIdx, yg);
+    if (heDy && (dyIsShangGuan || decCtx.decAvoid.includes(effDy.ganWx))) {
+      benefitPts += 8;
+      cues.push({ p: 65, txt: `${heDy.name}缓压` });
+    }
+    if (heYr && (yrIsJieCai || decCtx.decAvoid.includes(STEM_WX[yg]))) {
+      benefitPts += 7;
+    }
+    if (mGanTG === '伤官' && hasNatalZG && !hasNatalYin) {
+      hazardPts += (mGanIdx === effDy.ganIdx ? 12 : 8);
+      cues.push({ p: 84, txt: '沟通思虑偏紧' });
+    } else if ((mGanTG === '劫财' || mGanTG === '比肩') && hasNatalCai && (decCtx.decAvoid.includes(mGanWx) || yrIsJieCai)) {
+      hazardPts += 8;
+    }
+
+    const netRisk = Math.round(45 + hazardPts - benefitPts);
+    const isDoubleEdged = (hazardPts >= 26 && benefitPts >= 12);
     const hitsAvoid = decCtx.decAvoid.includes(mZhiWx) || decCtx.decAvoid.includes(mGanWx);
-    const hitsUseful = decCtx.decUseful.includes(mZhiWx) || decCtx.decUseful.includes(mGanWx);
-    const isEarthMonth = (mZhiWx === '土');
     const isFireWoodMonth = (mZhiWx === '火' || mZhiWx === '木' || mGanWx === '火');
     const isMetalWaterMonth = (mZhiWx === '金' || mZhiWx === '水');
 
     const candidates = [];
-    if (directTkdc || (directClash && hitsAvoid)) {
-      candidates.push({ code: 'slow_down_protect', w: 94 });
+    if (netRisk >= 76 || (hasHeavyClash && hazardPts >= 36)) {
+      candidates.push({ code: 'slow_down_protect', w: 96 });
     }
-    if (directClash || (hitsAvoid && isFireWoodMonth)) {
-      candidates.push({ code: 'guard_sleep', w: 80 + (bazi.needsSummerCool || bazi.isWinterWarmOrHot ? 6 : 0) });
+    if (isDoubleEdged && netRisk < 82) {
+      candidates.push({ code: 'mixed_pace', w: 89 });
     }
-    if (isEarthMonth || (bazi.wxPct['土'] >= 28 && hitsAvoid)) {
+    if (hasHeavyClash || (hitsAvoid && isFireWoodMonth) || netRisk >= 62) {
+      candidates.push({ code: 'guard_sleep', w: 81 + (fireHotAvoid ? 5 : 0) });
+    }
+    if (hasEarthStress || (bazi.wxPct['土'] >= 28 && hitsAvoid)) {
       candidates.push({ code: 'care_digestion', w: 78 + (mZhiIdx === 1 || mZhiIdx === 4 ? 4 : 0) });
     }
-    if (isMetalWaterMonth || (bazi.needsWinterWarm && mZhiWx === '水') || ((bazi.needsSummerCool || bazi.isWinterWarmOrHot) && mZhiWx === '火')) {
-      candidates.push({ code: 'warm_or_moisten', w: 75 });
+    if (isMetalWaterMonth || (bazi.needsWinterWarm && mZhiWx === '水') || (fireHotAvoid && mZhiWx === '火')) {
+      candidates.push({ code: 'warm_or_moisten', w: 74 });
     }
-    if (hitsUseful && !directClash) {
-      candidates.push({ code: 'steady_recover', w: 82 });
+    if (netRisk <= 42 && hazardPts <= 20) {
+      candidates.push({ code: 'steady_recover', w: 88 });
     }
-    ['steady_recover', 'warm_or_moisten', 'care_digestion', 'guard_sleep', 'slow_down_protect'].forEach((fc, fi) => {
+    ['steady_recover', 'mixed_pace', 'warm_or_moisten', 'care_digestion', 'guard_sleep', 'slow_down_protect'].forEach((fc, fi) => {
       if (!candidates.some(c => c.code === fc)) candidates.push({ code: fc, w: 45 - fi * 5 });
     });
     candidates.sort((a, b) => b.w - a.w);
 
+    cues.sort((a, b) => b.p - a.p);
+    const briefCue = cues.length > 0 ? `${mGZ}月 · ${cues[0].txt}` : `${mGZ}月 · 节律平稳`;
+
     const sP = startJie.parts;
     const endMinus1 = msToParts(endJie.ms - 86400000);
+    const endPrefix = endMinus1.y > sP.y ? '次年' : '';
     const monthHeading = k === 0 ? '本月' : `${midParts.y}年${midParts.m}月`;
-    const dateRange = `${sP.m}月${sP.d}日 – ${endMinus1.m}月${endMinus1.d}日`;
+    const dateRange = `${sP.m}月${sP.d}日 – ${endPrefix}${endMinus1.m}月${endMinus1.d}日`;
 
     rawMonths.push({
       index: k,
       monthHeading,
       dateRange,
-      solarTitle: `${monthHeading}（${sP.m}月${sP.d}日–${endMinus1.m}月${endMinus1.d}日）`,
+      briefCue,
+      solarTitle: `${monthHeading}（${sP.m}月${sP.d}日–${endPrefix}${endMinus1.m}月${endMinus1.d}日）`,
       code: candidates[0].code,
       primaryWeight: candidates[0].w,
       candidates
@@ -3421,6 +3638,7 @@ function computeRecent4MonthsHealth(bazi) {
     return {
       monthHeading: m.monthHeading,
       dateRange: m.dateRange,
+      briefCue: m.briefCue,
       solarTitle: m.solarTitle,
       label: tpl.label,
       tone: tpl.tone,
@@ -3523,7 +3741,7 @@ function runCalculation() {
     const recentMonths = computeRecent4MonthsHealth(bazi);
     const decades = computeThreeDecadeHealth(bazi);
 
-    APP_STATE.lastResult = { stdParts: tstInfo.bjtParts, applyDst, unknownTime, tstInfo, lng, tz, cityName, lunarStr, ziRule, bazi, recentMonths, decades };
+    APP_STATE.lastResult = { stdParts: tstInfo.bjtParts, applyDst, inDstPeriod: Boolean(dstHit), unknownTime, tstInfo, lng, tz, cityName, lunarStr, ziRule, bazi, recentMonths, decades };
     APP_STATE.selectedQuarterByDecade = decades.map(dec => dec.peakPoint.idx);
 
     document.getElementById('exportContainer').classList.remove('hidden');
@@ -3546,7 +3764,7 @@ function runCalculation() {
 
 /* -------------------- 渲染模块 A：简要八字与原局健康底色 -------------------- */
 function renderModuleA(res) {
-  const { applyDst, unknownTime, tstInfo, lng, cityName, lunarStr, bazi } = res;
+  const { applyDst, inDstPeriod, unknownTime, tstInfo, lng, cityName, lunarStr, bazi } = res;
   const gLabel = APP_STATE.gender === 'male' ? '乾造（男）' : '坤造（女）';
   document.getElementById('baziMetaBadge').textContent = `${gLabel} · ${bazi.portrait.dayPillarKey}日柱 · 属${bazi.zodiac}${unknownTime ? ' · 三柱模式' : ''}`;
   const expMeta = document.getElementById('exportHeaderMeta');
@@ -3603,7 +3821,7 @@ function renderModuleA(res) {
   const lngDir = lng >= 0 ? 'E' : 'W';
   const timeRowHtml = unknownTime
     ? `<span><strong class="text-stone-900 dark:text-stone-50">推演口径：</strong><span class="text-plum-700 dark:text-plum-300 font-semibold">基础三柱模式</span> <span class="text-xs text-stone-500">（${cityName} · 因未填具体时辰，侧重先天大底盘与三十年宏观节律）</span></span>`
-    : `<span><strong class="text-stone-900 dark:text-stone-50">出生真太阳时：</strong><span class="text-plum-700 dark:text-plum-300 font-semibold">${fmtParts(tstInfo.tstParts)}</span> <span class="text-xs text-stone-500">（${cityName} ${Math.abs(lng).toFixed(2)}°${lngDir}，校正 ${fmtS(tstInfo.totalOffsetMin)}分${applyDst ? '，已扣夏令时' : ''}）</span></span>`;
+    : `<span><strong class="text-stone-900 dark:text-stone-50">出生真太阳时：</strong><span class="text-plum-700 dark:text-plum-300 font-semibold">${fmtParts(tstInfo.tstParts)}</span> <span class="text-xs text-stone-500">（${cityName} ${Math.abs(lng).toFixed(2)}°${lngDir}，校正 ${fmtS(tstInfo.totalOffsetMin)}分${applyDst ? '，已扣夏令时' : (inDstPeriod ? '，夏令时期间·按标准时核验' : '')}）</span></span>`;
   document.getElementById('compactMetaStrip').innerHTML = `
     <div class="flex flex-wrap gap-x-5 gap-y-1 text-stone-700 dark:text-stone-200">
       ${timeRowHtml}
@@ -3720,6 +3938,7 @@ function renderModuleA(res) {
 function renderRecent4Months(res) {
   const toneClsMap = {
     emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/55 dark:text-emerald-200',
+    gold: 'bg-gold-100 text-gold-600 dark:bg-gold-600/30 dark:text-gold-400',
     orange: 'bg-orange-100 text-orange-800 dark:bg-orange-900/55 dark:text-orange-200',
     amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/55 dark:text-amber-200',
     plum: 'bg-plum-100 text-plum-800 dark:bg-plum-900/60 dark:text-plum-200',
@@ -3732,7 +3951,10 @@ function renderRecent4Months(res) {
           <h4 class="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 leading-snug">${m.monthHeading}</h4>
           <span class="inline-block text-xs font-semibold px-3 py-1.5 rounded-full leading-none shrink-0 ${toneClsMap[m.tone] || toneClsMap.plum}">${m.label}</span>
         </div>
-        <div class="text-xs text-stone-400 dark:text-stone-500 mb-2.5">${m.dateRange}</div>
+        <div class="flex items-center justify-between gap-2 text-xs text-stone-400 dark:text-stone-500 mb-2.5">
+          <span>${m.dateRange}</span>
+          <span class="text-[11px] text-plum-600 dark:text-plum-300 font-medium">${m.briefCue}</span>
+        </div>
         <p class="text-xs sm:text-sm text-stone-700 dark:text-stone-200 leading-relaxed">${m.tip}</p>
       </div>
     </div>
@@ -4080,9 +4302,11 @@ function renderDecadeInspector(dec, decIdx) {
  * 九、底部与顶部通用操作：一键保存长图、复制健康分析简报、清空重置
  * ============================================================================ */
 
-let _lastExportBlob = null;
+let _lastExportJpgBlob = null;
+let _lastExportPngBlob = null;
+let _lastExportShareFile = null;
 let _lastExportUrl = null;
-let _lastExportFilename = 'Vikivi_Manase_四柱与三十年健康报告.png';
+let _lastExportFilename = 'Vikivi_Manase_Health_Report.jpg';
 
 function isAppleTouchOrMobile() {
   const ua = navigator.userAgent || '';
@@ -4092,37 +4316,49 @@ function isAppleTouchOrMobile() {
   return { isIOS, isMobile, isSafari };
 }
 
-function openImagePreviewModal(imgUrl, filename, blob) {
+function openImagePreviewModal(previewDataUrl, downloadUrl, filename, shareFile, pngBlob) {
   const modal = document.getElementById('imagePreviewModal');
   const imgEl = document.getElementById('previewLongImg');
   const dlLink = document.getElementById('modalDownloadLink');
   const shareBtn = document.getElementById('modalShareBtn');
+  const copyImgBtn = document.getElementById('modalCopyImgBtn');
   const hintEl = document.getElementById('previewHintText');
   const { isIOS, isMobile } = isAppleTouchOrMobile();
 
-  imgEl.src = imgUrl;
-  dlLink.href = imgUrl;
+  // 使用 DataURL 渲染预览大图，确保 iPadOS / iOS Safari 长按 100% 弹出原生「存储到照片」
+  imgEl.src = previewDataUrl;
+  dlLink.href = downloadUrl || previewDataUrl;
   dlLink.download = filename;
 
   let canNativeShareFile = false;
-  if (blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+  if (shareFile && navigator.share && navigator.canShare) {
     try {
-      const testFile = new File([blob], filename, { type: 'image/png' });
-      canNativeShareFile = navigator.canShare({ files: [testFile] });
+      canNativeShareFile = navigator.canShare({ files: [shareFile] });
     } catch (e) {
       canNativeShareFile = false;
     }
   }
   shareBtn.classList.toggle('hidden', !canNativeShareFile);
 
+  const canCopyImg = Boolean(
+    pngBlob &&
+    window.isSecureContext &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.write === 'function' &&
+    typeof ClipboardItem !== 'undefined'
+  );
+  if (copyImgBtn) {
+    copyImgBtn.classList.toggle('hidden', !canCopyImg);
+  }
+
   if (isIOS) {
-    hintEl.textContent = canNativeShareFile
-      ? '点击「存相册 / 分享」可直接存到照片，或长按下方图片存储'
-      : '长按下方图片即可选择「存储到照片」，或点击「下载图片」保存到文件';
+    hintEl.textContent = canCopyImg
+      ? '长按大图可直接「存储到照片」，或点「复制图片」直接粘贴发微信 / 闲鱼'
+      : '长按下方大图即可「存储到照片」，或点「系统分享」/「下载图片」保存';
   } else if (isMobile) {
-    hintEl.textContent = '长按下方图片即可保存到相册，或点击「下载图片」';
+    hintEl.textContent = '长按下方图片即可保存到相册，或点右侧按钮分享 / 下载';
   } else {
-    hintEl.textContent = '如浏览器未自动开始下载，可点击「下载图片」或右键另存下方长图';
+    hintEl.textContent = '如浏览器未自动下载，可点「下载图片」「复制图片」或右键另存下方长图';
   }
 
   modal.classList.remove('hidden');
@@ -4135,23 +4371,79 @@ function closeImagePreviewModal() {
   document.body.style.overflow = '';
 }
 
-async function shareGeneratedImage() {
-  if (!_lastExportBlob) {
-    showToast('请重新生成长图后再试');
+function copyGeneratedImage() {
+  const hintEl = document.getElementById('previewHintText');
+  if (!_lastExportPngBlob || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+    showToast('当前浏览器不支持复制图片，请长按大图「存储到照片」');
     return;
   }
   try {
-    const file = new File([_lastExportBlob], _lastExportFilename, { type: 'image/png' });
-    await navigator.share({
-      files: [file],
-      title: 'Vikivi Manase · 四柱排盘与三十年健康报告'
+    const item = new ClipboardItem({ 'image/png': _lastExportPngBlob });
+    navigator.clipboard.write([item]).then(() => {
+      const okMsg = '图片已复制！切到微信或闲鱼输入框直接「粘贴」即可发送';
+      if (hintEl) hintEl.textContent = okMsg;
+      showToast(okMsg);
+    }).catch((err) => {
+      console.warn('copyGeneratedImage error:', err);
+      const fbMsg = '复制图片受限，请直接长按下方大图选「存储到照片」';
+      if (hintEl) hintEl.textContent = fbMsg;
+      showToast(fbMsg);
     });
-    showToast('已调用系统保存 / 分享面板');
   } catch (err) {
-    if (err && err.name !== 'AbortError') {
-      showToast('请长按预览图片选择「存储到照片」');
-    }
+    console.warn('copyGeneratedImage sync error:', err);
+    showToast('请直接长按下方大图选「存储到照片」');
   }
+}
+
+function shareGeneratedImage() {
+  const hintEl = document.getElementById('previewHintText');
+  if (!_lastExportShareFile) {
+    showToast('图片数据已失效，请关闭弹窗重新生成');
+    return;
+  }
+  if (!navigator.share) {
+    const msg = '当前浏览器不支持系统分享，请长按大图「存储到照片」或点「复制图片」';
+    if (hintEl) hintEl.textContent = msg;
+    showToast(msg);
+    return;
+  }
+
+  // iPadOS 上严禁在 navigator.share 前禁用/改写触发按钮，避免破坏 Popover 锚点导致永久挂起
+  let settled = false;
+  let sharePromise = null;
+  try {
+    sharePromise = navigator.share({ files: [_lastExportShareFile] });
+  } catch (syncErr) {
+    console.warn('shareGeneratedImage sync error:', syncErr);
+    const fb = '无法拉起系统分享，请长按下方大图选「存储到照片」或点「复制图片」';
+    if (hintEl) hintEl.textContent = fb;
+    showToast(fb);
+    return;
+  }
+
+  const watchdog = setTimeout(() => {
+    if (!settled && document.visibilityState === 'visible') {
+      const tip = '若系统分享未弹出，请直接长按下方大图选「存储到照片」，或点「复制图片」/「下载图片」';
+      if (hintEl) hintEl.textContent = tip;
+      showToast(tip);
+    }
+  }, 2500);
+
+  sharePromise.then(() => {
+    settled = true;
+    clearTimeout(watchdog);
+    if (hintEl) hintEl.textContent = '已完成系统分享 / 保存';
+    showToast('已完成系统分享 / 保存');
+  }).catch((err) => {
+    settled = true;
+    clearTimeout(watchdog);
+    if (err && err.name === 'AbortError') return;
+    console.warn('shareGeneratedImage reject:', err);
+    const code = (err && err.name) ? `(${err.name})` : '';
+    const fb = `系统分享受限${code}，请直接长按下方大图选「存储到照片」或点「复制图片」`;
+    if (hintEl) hintEl.textContent = fb;
+    showToast(fb);
+  });
 }
 
 // 兼容全版本 iOS / Safari 的圆角矩形绘制辅助
@@ -4472,38 +4764,41 @@ async function exportLongImage() {
       }
     });
 
-    const filename = `Vikivi_Manase_四柱与三十年健康报告_${new Date().toISOString().slice(0, 10)}.png`;
-    const blob = await new Promise((resolve) => {
-      if (canvas.toBlob) {
-        canvas.toBlob((b) => resolve(b), 'image/png');
-      } else {
-        resolve(null);
-      }
-    });
+    const jpgFilename = `Vikivi_Manase_Health_${new Date().toISOString().slice(0, 10)}.jpg`;
+    const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const [jpgBlob, pngBlob] = await Promise.all([
+      new Promise((resolve) => canvas.toBlob ? canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.94) : resolve(null)),
+      new Promise((resolve) => canvas.toBlob ? canvas.toBlob((b) => resolve(b), 'image/png') : resolve(null))
+    ]);
 
     if (_lastExportUrl && _lastExportUrl.startsWith('blob:')) {
       try { URL.revokeObjectURL(_lastExportUrl); } catch (e) {}
     }
 
-    let imgUrl = '';
-    if (blob) {
-      _lastExportBlob = blob;
-      imgUrl = URL.createObjectURL(blob);
-    } else {
-      _lastExportBlob = null;
-      imgUrl = canvas.toDataURL('image/png');
+    _lastExportJpgBlob = jpgBlob;
+    _lastExportPngBlob = pngBlob;
+    _lastExportFilename = jpgFilename;
+
+    _lastExportShareFile = null;
+    if (jpgBlob && typeof File !== 'undefined') {
+      try {
+        _lastExportShareFile = new File([jpgBlob], jpgFilename, { type: 'image/jpeg' });
+      } catch (e) {
+        _lastExportShareFile = null;
+      }
     }
-    _lastExportUrl = imgUrl;
-    _lastExportFilename = filename;
+
+    const downloadUrl = jpgBlob ? URL.createObjectURL(jpgBlob) : jpgDataUrl;
+    _lastExportUrl = downloadUrl;
 
     const { isMobile, isSafari } = isAppleTouchOrMobile();
     if (isMobile || isSafari) {
-      openImagePreviewModal(imgUrl, filename, blob);
-      showToast('长图已生成，请保存或长按存入相册');
+      openImagePreviewModal(jpgDataUrl, downloadUrl, jpgFilename, _lastExportShareFile, pngBlob);
+      showToast('长图已生成：可长按存相册，或点「复制图片」直接粘贴发送');
     } else {
       const link = document.createElement('a');
-      link.href = imgUrl;
-      link.download = filename;
+      link.href = downloadUrl;
+      link.download = jpgFilename;
       link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
@@ -4544,7 +4839,7 @@ function copyBriefReport() {
   const stripHtml = (s) => s.replace(/<[^>]+>/g, '');
 
   const brief = [
-    `【Vikivi Manase 四柱排盘与健康分析 v6.2 · 简报】`,
+    `【Vikivi Manase 四柱排盘与健康分析 v6.3 · 简报】`,
     `性别：${gStr} · 属${bazi.zodiac}${unknownTime ? '（三柱模式）' : ''}`,
     unknownTime ? `出生地校准：${cityName}（时辰未详）` : `真太阳时：${fmtParts(tstInfo.tstParts)}（${cityName}）`,
     `对应农历：${lunarStr}`,
